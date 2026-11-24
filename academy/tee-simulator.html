@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TEE probe simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical teaching tool, calm and precise
+   IDEA: the console of an echo machine in a dark OR
+   PICTURE: live sector image with the probe and plane in 3D beside it
+   COLOUR and TYPE: deep console navy, cyan accent, coral left heart, blue right heart; IBM Plex Sans
+   LAYOUT: image and 3D first, controls and valve map under, stacked on phones */
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121b2d;--line:#24324d;--ink:#e8eef8;--mute:#9aa8c2;--acc:#4fc1c6;--coral:#f0806a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+header{padding:22px max(4vw,16px) 6px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);margin:6px 0 0;font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:14px max(4vw,16px) 24px;max-width:1300px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+h2{font-size:15px;font-weight:500;color:var(--mute);margin:0 0 10px}
+#sector{width:100%;height:auto;display:block;background:#000;border-radius:8px}
+#three{width:100%;height:440px;border-radius:8px;overflow:hidden;background:#0e1626}
+#readout{margin-top:10px;font-size:15px}
+#readout b{color:var(--acc);font-weight:500}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.6em;align-items:center;gap:10px;margin:6px 0}
+.row label{font-size:14px;color:var(--mute)}
+.row output{font-variant-numeric:tabular-nums;text-align:right;font-size:14px}
+input[type=range]{width:100%;height:32px;accent-color:var(--acc)}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
+button{font:inherit;font-size:14px;color:var(--ink);background:#1a2640;border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#06222a;border-color:var(--acc)}
+#mvwrap{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+#mv{width:260px;max-width:100%;height:auto;flex:none}
+.note{font-size:14px;color:var(--mute);margin:0;flex:1 1 200px}
+#msg{font-size:14px;color:var(--coral);min-height:1.2em;margin:6px 0 0}
+footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1300px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}#three{height:300px}}
+@media(max-width:600px){.row{grid-template-columns:7.5em minmax(0,1fr) 3.2em}}
+</style>
+</head>
+<body>
+<header>
+<p class="sub"><a href="index.html" style="color:var(--acc)">← Jarev Academy</a></p>
+<h1>TEE probe simulator</h1>
+<p class="sub">Move the probe, watch the plane cut the heart, and see which mitral scallops appear. Prototype with a simplified heart · Jarev Academy</p>
+</header>
+<main>
+<section class="panel"><h2>Echo image</h2><canvas id="sector" width="480" height="400" aria-label="Simulated TEE sector image"></canvas><div id="readout"></div></section>
+<section class="panel"><h2>Probe and imaging plane in 3D (drag to rotate)</h2><div id="three"></div></section>
+<section class="panel"><h2>Probe controls</h2>
+<div class="row"><label for="depth">Advance / withdraw</label><input type="range" id="depth" min="24" max="45" step="0.1"><output id="o-depth"></output></div>
+<div class="row"><label for="turn">Turn (right +)</label><input type="range" id="turn" min="-180" max="180" step="1"><output id="o-turn"></output></div>
+<div class="row"><label for="flex">Ante (+) / retroflex</label><input type="range" id="flex" min="-40" max="90" step="1"><output id="o-flex"></output></div>
+<div class="row"><label for="lat">Flex left / right (+)</label><input type="range" id="lat" min="-30" max="30" step="1"><output id="o-lat"></output></div>
+<div class="row"><label for="omni">Multiplane angle</label><input type="range" id="omni" min="0" max="180" step="1"><output id="o-omni"></output></div>
+<div class="presets" id="presets"></div>
+<div class="presets"><button id="motion">Phone motion (beta)</button><button id="calib">Set zero</button></div>
+<p id="msg"></p>
+</section>
+<section class="panel"><h2>Mitral valve, surgeon's view</h2>
+<div id="mvwrap"><canvas id="mv" width="260" height="260" aria-label="Mitral valve en face with current plane"></canvas>
+<p class="note">Aortic valve at 12 o'clock, LAA at 9 o'clock, scallop 1 on the LAA side. The cyan line is where the current imaging plane cuts the valve. On screen at 0° the anterior leaflet is on the left.</p></div>
+</section>
+</main>
+<footer>Last updated 24 November 2026. Educational prototype. The heart is a simplified geometric model tuned so that a few views follow the scallop lists in Hahn et al., J Am Soc Echocardiogr 2013;26:921–64 (ME 4C: A3A2/P2P1; ME LAX: A2/P2; ME commissural: P3–A2–P1). Distances, angles and presets are approximate and not validated against patient anatomy. Not for clinical use. Depth is cm from the incisors. Phone motion works only where the browser allows motion sensors (for example Safari on the page's own website).</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const V={
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+  len:a=>Math.hypot(a[0],a[1],a[2]),
+  norm:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]}
+};
+const D2R=Math.PI/180;
+function frameFrom(a){
+  a=V.norm(a);
+  let ref=Math.abs(a[2])<0.9?[0,0,1]:[1,0,0];
+  const b=V.norm(V.cross(ref,a));const c=V.cross(a,b);
+  return[a,b,c];
+}
+const SH=p=>[p[0]-1.2,p[1],p[2]];
+const LVaxis=V.norm([0.5,0.55,-0.67]);
+const MVc=SH([1.2,4.2,-0.9]);
+const AoVc=SH([-0.3,4.6,0.6]);
+const LAAc=SH([2.9,3.6,1.2]);
+const LVc=V.add(MVc,V.mul(LVaxis,3.4));
+const LVf=frameFrom(LVaxis);
+const RAc=SH([-3.0,3.6,-0.6]), RVc=SH([-0.3,7.6,-3.0]);
+const TVc=SH([-1.6,5.2,-1.6]);
+const aoTop=V.add(AoVc,V.mul(V.norm([-0.35,0.45,0.82]),5)), archEnd=[1.6,-1.2,6.5];
+const paStart=SH([0.6,8.0,-0.8]), paEnd=SH([1.0,4.6,4.4]);
+const I3=[[1,0,0],[0,1,0],[0,0,1]];
+
+const STRUCT=[
+ {n:'LA',t:'ell',c:SH([0.6,2.6,0.2]),r:[2.3,1.5,1.7],ax:I3,w:0.3,side:'L'},
+ {n:'LAA',t:'ell',c:LAAc,r:[1.1,0.7,0.7],ax:I3,w:0.2,side:'L'},
+ {n:'LV',t:'ell',c:LVc,r:[4.2,2.4,2.4],ax:LVf,w:1.0,side:'L'},
+ {n:'LVOT',t:'cyl',p0:V.sub(LVc,V.mul(LVaxis,1.0)),p1:AoVc,r:1.0,w:0.8,side:'L'},
+ {n:'Ao',t:'cyl',p0:AoVc,p1:aoTop,r:1.4,w:0.25,side:'A'},
+ {n:'Arch',t:'cyl',p0:aoTop,p1:archEnd,r:1.2,w:0.25,side:'A'},
+ {n:'Desc Ao',t:'cyl',p0:archEnd,p1:[1.6,-1.2,-12],r:1.2,w:0.25,side:'A'},
+ {n:'RA',t:'ell',c:RAc,r:[1.9,1.8,2.1],ax:I3,w:0.3,side:'R'},
+ {n:'RV',t:'ell',c:RVc,r:[2.6,1.5,3.0],ax:I3,w:0.5,side:'R'},
+ {n:'PA',t:'cyl',p0:paStart,p1:paEnd,r:1.2,w:0.2,side:'P'},
+ {n:'RPA',t:'cyl',p0:paEnd,p1:SH([-3,3.2,4.6]),r:0.9,w:0.2,side:'P'},
+ {n:'SVC',t:'cyl',p0:SH([-2.6,3.4,1.5]),p1:SH([-2.6,3.4,8]),r:0.9,w:0.2,side:'R'},
+ {n:'IVC',t:'cyl',p0:SH([-2.8,3.0,-2.5]),p1:SH([-2.2,2.4,-11]),r:1.0,w:0.2,side:'R'},
+ {n:'LUPV',t:'cyl',p0:SH([2.2,2.0,1.0]),p1:SH([4.5,1.0,2.0]),r:0.5,w:0.1,side:'L'},
+ {n:'LLPV',t:'cyl',p0:SH([2.2,2.0,-0.6]),p1:SH([4.5,1.2,-1.2]),r:0.5,w:0.1,side:'L'},
+ {n:'RUPV',t:'cyl',p0:SH([-1.2,2.2,0.8]),p1:SH([-3.6,1.3,1.6]),r:0.5,w:0.1,side:'L'},
+ {n:'RLPV',t:'cyl',p0:SH([-1.2,2.2,-0.6]),p1:SH([-3.6,1.4,-1.0]),r:0.5,w:0.1,side:'L'}
+];
+const mvN=V.norm([0.7,0.6,-0.4]);
+const paDir=V.norm(V.sub(paEnd,paStart));
+const VALVES=[
+ {n:'MV',c:MVc,nrm:mvN,R:1.4},
+ {n:'AoV',c:AoVc,nrm:V.norm(V.sub(aoTop,AoVc)),R:1.15},
+ {n:'TV',c:TVc,nrm:V.norm(V.sub(RVc,RAc)),R:1.5},
+ {n:'PV',c:V.add(paStart,V.mul(paDir,1.2)),nrm:paDir,R:1.1}
+];
+
+function proj(v,n){return V.sub(v,V.mul(n,V.dot(v,n)))}
+const mvEV=(()=>{const w=130*D2R,L=[Math.cos(w),0,Math.sin(w)],nr=V.cross([0,1,0],L);let d=V.norm(V.cross(mvN,nr));if(V.dot(d,V.sub(AoVc,MVc))<0)d=V.mul(d,-1);return d})();
+const mvEU=(()=>{let u=V.norm(V.cross(mvEV,mvN));if(u[0]<0)u=V.mul(u,-1);return u})();
+function coapt(u,R){return -0.15*R+1.8*R*(u/R)*(u/R)}
+function mvSeg(u,v,R){
+  const ant=v>coapt(u,R);
+  const k=u>R/3?'1':(u<-R/3?'3':'2');
+  return(ant?'A':'P')+k;
+}
+function inStruct(s,p){
+  if(s.t==='ell'){
+    const d=V.sub(p,s.c);
+    let q=0,q2=0;
+    for(let i=0;i<3;i++){const x=V.dot(d,s.ax[i]);q+=(x/s.r[i])**2;q2+=(x/(s.r[i]+s.w))**2}
+    return q<1?2:(q2<1?1:0);
+  }
+  const d=V.sub(s.p1,s.p0),L=V.len(d),u=V.mul(d,1/L);
+  const rel=V.sub(p,s.p0),t=V.dot(rel,u);
+  if(t<0||t>L)return 0;
+  const rad=V.len(V.sub(rel,V.mul(u,t)));
+  return rad<s.r?2:(rad<s.r+s.w?1:0);
+}
+function hash3(p){
+  const x=Math.floor(p[0]*7),y=Math.floor(p[1]*7),z=Math.floor(p[2]*7);
+  let h=(x*374761393+y*668265263+z*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;
+}
+function classify(p){
+  for(const vv of VALVES){
+    const d=V.sub(p,vv.c),h=V.dot(d,vv.nrm);
+    if(Math.abs(h)<0.13){const pl=V.sub(d,V.mul(vv.nrm,h));if(V.len(pl)<vv.R){
+      let seg=null;if(vv.n==='MV'){seg=mvSeg(V.dot(pl,mvEU),V.dot(pl,mvEV),vv.R)}
+      return{k:'valve',n:vv.n,seg}}}
+  }
+  let wall=null;
+  for(const s of STRUCT){const r=inStruct(s,p);if(r===2)return{k:'blood',n:s.n};if(r===1&&!wall)wall=s.n}
+  if(wall)return{k:'wall',n:wall};
+  return{k:'tissue'};
+}
+function depthToZ(d){return 32-d}
+function probePose(P){
+  const z=depthToZ(P.depth);
+  const s=Math.min(1,Math.max(0,(-z-5)/3));
+  const tip=[1.5*s,1.2*s,z];
+  const ph=P.flex*D2R,la=P.lat*D2R,tu=P.turn*D2R;
+  let b=V.norm([Math.sin(la),Math.cos(ph)*Math.cos(la),Math.sin(ph)]);
+  const rotZ=v=>[v[0]*Math.cos(tu)-v[1]*Math.sin(tu),v[0]*Math.sin(tu)+v[1]*Math.cos(tu),v[2]];
+  b=rotZ(b);
+  let x0=rotZ([1,0,0]);
+  const e0=V.norm(proj(x0,b));
+  const e90=V.cross(e0,b);
+  const w=P.omni*D2R;
+  const L=V.norm(V.add(V.mul(e0,Math.cos(w)),V.mul(e90,Math.sin(w))));
+  return{tip,b,L,nrm:V.cross(b,L)};
+}
+function pointAt(pose,r,th){
+  return V.add(pose.tip,V.mul(V.add(V.mul(pose.b,Math.cos(th)),V.mul(pose.L,Math.sin(th))),r));
+}
+function mvLine(pose){
+  const n=pose.nrm,dc=V.dot(n,V.sub(MVc,pose.tip));
+  return{a:V.dot(n,mvEU),b:V.dot(n,mvEV),d:dc};
+}
+const PRESETS={
+ 'ME 4C':{depth:32,turn:0,flex:-10,lat:0,omni:0},
+ 'ME 5C':{depth:31.6,turn:0,flex:-8,lat:0,omni:0},
+ 'ME commissural':{depth:32,turn:0,flex:-10,lat:0,omni:50},
+ 'ME 2C':{depth:32,turn:0,flex:-10,lat:0,omni:90},
+ 'ME LAX':{depth:32,turn:0,flex:-10,lat:0,omni:130},
+ 'ME AV SAX':{depth:30,turn:0,flex:0,lat:0,omni:35},
+ 'ME AV LAX':{depth:30.5,turn:0,flex:0,lat:0,omni:125},
+ 'ME bicaval':{depth:31,turn:60,flex:0,lat:0,omni:100},
+ 'ME asc Ao SAX':{depth:28,turn:0,flex:0,lat:0,omni:15},
+ 'TG mid SAX':{depth:41,turn:0,flex:50,lat:0,omni:0},
+ 'Desc Ao SAX':{depth:34,turn:-150,flex:0,lat:0,omni:0}
+};
+if(typeof module!=='undefined')module.exports={V,STRUCT,VALVES,classify,probePose,pointAt,PRESETS,mvLine,mvSeg,coapt,mvEU,mvEV,MVc};
+
+const $=id=>document.getElementById(id);
+const P={...PRESETS['ME 4C']};
+const keys=['depth','turn','flex','lat','omni'];
+const units={depth:' cm',turn:'°',flex:'°',lat:'°',omni:'°'};
+const sc=$('sector'),sx=sc.getContext('2d'),W=sc.width,H=sc.height,AX=W/2,AY=18,RMAX=13,K=(H-AY-8)/RMAX,HALF=45*D2R;
+const img=sx.createImageData(W,H);
+const TISS={tissue:58,wall:165,valve:235};
+let lastSegs=[];
+function render(){
+  const pose=probePose(P),d=img.data,acc={},segAcc={};
+  for(let i=0;i<d.length;i+=4){d[i]=d[i+1]=d[i+2]=0;d[i+3]=255}
+  for(let py=AY;py<H;py+=2)for(let px=0;px<W;px+=2){
+    const dx=(px-AX)/K,dy=(py-AY)/K,r=Math.hypot(dx,dy),th=Math.atan2(dx,dy);
+    if(r>RMAX||Math.abs(th)>HALF)continue;
+    const p=pointAt(pose,r,th),c=classify(p);
+    let g;
+    if(c.k==='blood'){g=10+18*hash3(p);const a=acc[c.n]||(acc[c.n]={x:0,y:0,n:0});a.x+=px;a.y+=py;a.n++}
+    else{g=TISS[c.k]*(0.55+0.6*hash3(p));if(c.k==='valve'&&c.seg){const s=segAcc[c.seg]||(segAcc[c.seg]={x:0,y:0,n:0,th:0});s.x+=px;s.y+=py;s.n++;s.th+=th}}
+    if(r<0.5)g=Math.max(g,120);
+    g*=1-0.38*r/RMAX;
+    for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){const j=((py+yy)*W+px+xx)*4;if(j<d.length){d[j]=g;d[j+1]=g;d[j+2]=g*1.03}}
+  }
+  sx.putImageData(img,0,0);
+  sx.font='500 13px "IBM Plex Sans",sans-serif';sx.textAlign='center';sx.textBaseline='middle';
+  for(const [n,a] of Object.entries(acc)){if(a.n<45)continue;label(n,a.x/a.n,a.y/a.n,'#4fc1c6')}
+  const tot=Object.values(segAcc).reduce((t,s)=>t+s.n,0);lastSegs=Object.entries(segAcc).filter(([k,s])=>s.n>=Math.max(3,0.08*tot)).sort((a,b)=>a[1].th/a[1].n-b[1].th/b[1].n);
+  for(const [k,s] of lastSegs)label(k,s.x/s.n,s.y/s.n-14,'#ffd27a');
+  sx.fillStyle='#9aa8c2';sx.textAlign='left';sx.fillText(Math.round(P.omni)+'°',10,16);
+  drawMV(pose);
+  readout();
+  if(window.__tex)window.__tex.needsUpdate=true;
+  update3D(pose);
+}
+function label(t,x,y,col){sx.lineWidth=3;sx.strokeStyle='rgba(0,0,0,.85)';sx.strokeText(t,x,y);sx.fillStyle=col;sx.fillText(t,x,y)}
+function readout(){
+  const ant=lastSegs.filter(s=>s[0][0]==='A').map(s=>s[0]).join(''),post=lastSegs.filter(s=>s[0][0]==='P').map(s=>s[0]).join('');
+  $('readout').innerHTML=lastSegs.length?'Mitral scallops in this image (screen left to right): <b>'+lastSegs.map(s=>s[0]).join(' · ')+'</b>'+(ant&&post?' — anterior '+ant+', posterior '+post:''):'The plane does not cross the mitral valve here.';
+}
+const mvc=$('mv'),mx=mvc.getContext('2d'),MC=130,MR=1.4,MK=95/MR;
+const mvBase=(()=>{const c=document.createElement('canvas');c.width=c.height=260;const g=c.getContext('2d'),im=g.createImageData(260,260),cols={A1:[200,186,255],A2:[157,134,240],A3:[110,85,216],P1:[255,194,214],P2:[240,140,176],P3:[212,90,135]},cen={};
+  for(let y=0;y<260;y++)for(let x=0;x<260;x++){const u=-(x-MC)/MK,v=-(y-MC)/MK,j=(y*260+x)*4;if(u*u+v*v>MR*MR){im.data[j+3]=0;continue}
+    const s=mvSeg(u,v,MR),c2=cols[s];im.data[j]=c2[0];im.data[j+1]=c2[1];im.data[j+2]=c2[2];im.data[j+3]=255;const q=cen[s]||(cen[s]={x:0,y:0,n:0});q.x+=x;q.y+=y;q.n++}
+  g.putImageData(im,0,0);g.font='600 14px "IBM Plex Sans",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#1d1640';
+  for(const [k,q] of Object.entries(cen))g.fillText(k,q.x/q.n,q.y/q.n);return c})();
+function drawMV(pose){
+  mx.clearRect(0,0,260,260);mx.drawImage(mvBase,0,0);
+  mx.fillStyle='#9aa8c2';mx.font='500 12px "IBM Plex Sans",sans-serif';mx.textAlign='center';mx.textBaseline='middle';
+  mx.fillText('AoV',MC,16);mx.fillText('LAA',18,MC);mx.fillText('IAS',244,MC);
+  const l=mvLine(pose),a=l.a,b=l.b,dd=l.d,n2=a*a+b*b;
+  if(n2<1e-6||!lastSegs.length)return;
+  const p0=[-dd*a/n2,-dd*b/n2],r0=Math.hypot(p0[0],p0[1]);if(r0>=MR)return;
+  const dir=[-b/Math.sqrt(n2),a/Math.sqrt(n2)],h=Math.sqrt(MR*MR-r0*r0);
+  const e1=[p0[0]+dir[0]*h,p0[1]+dir[1]*h],e2=[p0[0]-dir[0]*h,p0[1]-dir[1]*h];
+  mx.strokeStyle='#4fc1c6';mx.lineWidth=3;mx.beginPath();mx.moveTo(MC-e1[0]*MK,MC-e1[1]*MK);mx.lineTo(MC-e2[0]*MK,MC-e2[1]*MK);mx.stroke();
+}
+let scene,camera,renderer,controls,fan,tipM,shaft,ok3D=false;
+function init3D(){
+  if(!window.THREE){$('three').textContent='3D view unavailable (library did not load).';return}
+  const el=$('three');scene=new THREE.Scene();
+  camera=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,0.1,200);camera.up.set(0,0,1);camera.position.set(-11,19,7);
+  renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(el.clientWidth,el.clientHeight);renderer.setClearColor(0x0e1626);el.appendChild(renderer.domElement);
+  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,3,-1);controls.update();controls.addEventListener('change',()=>renderer.render(scene,camera))}
+  scene.add(new THREE.AmbientLight(0xffffff,0.6));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(-10,20,15);scene.add(dl);
+  const col={L:0xf0806a,R:0x5b8fd6,A:0xd9534f,P:0x6f8fe0};
+  const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:0.28,depthWrite:false});
+  for(const s of STRUCT){
+    let m;
+    if(s.t==='ell'){m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),mat(col[s.side]));const M4=new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.ax[0]),new THREE.Vector3(...s.ax[1]),new THREE.Vector3(...s.ax[2]));m.quaternion.setFromRotationMatrix(M4);m.scale.set(s.r[0],s.r[1],s.r[2]);m.position.set(...s.c)}
+    else{const d=V.sub(s.p1,s.p0),L=V.len(d);m=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,L,18,1,true),mat(col[s.side]));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...V.norm(d)));m.position.set(...V.add(s.p0,V.mul(d,0.5)))}
+    scene.add(m);
+  }
+  const segCol={A1:0xc8baff,A2:0x9d86f0,A3:0x6e55d8,P1:0xffc2d6,P2:0xf08cb0,P3:0xd45a87};
+  for(const vv of VALVES){
+    const g=new THREE.CircleGeometry(vv.R,64);let m;
+    const eu=vv.n==='MV'?mvEU:V.norm(V.cross(vv.nrm,Math.abs(vv.nrm[2])<0.9?[0,0,1]:[1,0,0])),ev=V.cross(vv.nrm,eu);
+    if(vv.n==='MV'){const pos=g.attributes.position,cs=[];for(let i=0;i<pos.count;i++){const u=pos.getX(i),v=pos.getY(i),c=new THREE.Color(segCol[mvSeg(u,v,vv.R)]);cs.push(c.r,c.g,c.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}))}
+    else m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,transparent:true,opacity:0.8}));
+    const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);scene.add(m);
+  }
+  const path=[];for(let z=12;z>=-13;z-=0.5){const s=Math.min(1,Math.max(0,(-z-5)/3));path.push(new THREE.Vector3(1.5*s,1.2*s,z))}
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color:0x56657f})));
+  tipM=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(tipM);
+  shaft=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff}));scene.add(shaft);
+  window.__tex=new THREE.CanvasTexture(sc);
+  fan=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:window.__tex,side:THREE.DoubleSide,transparent:true,opacity:0.92}));scene.add(fan);
+  ok3D=true;new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(scene,camera)}).observe(el);
+}
+function update3D(pose){
+  if(!ok3D)return;
+  const N=24,pos=[],uv=[],idx=[];pos.push(...pose.tip);uv.push(AX/W,1-AY/H);
+  for(let i=0;i<=N;i++){const th=-HALF+2*HALF*i/N,p=pointAt(pose,RMAX,th);pos.push(...p);uv.push((AX+RMAX*K*Math.sin(th))/W,1-(AY+RMAX*K*Math.cos(th))/H);if(i)idx.push(0,i,i+1)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);fan.geometry.dispose();fan.geometry=g;
+  tipM.position.set(...pose.tip);shaft.geometry.dispose();shaft.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(pose.tip[0],pose.tip[1],12),new THREE.Vector3(...pose.tip)]);
+  renderer.render(scene,camera);
+}
+let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
+function sync(){for(const k of keys){$(k).value=P[k];$('o-'+k).textContent=(k==='depth'?(+P[k]).toFixed(1):Math.round(P[k]))+units[k]}}
+for(const k of keys)$(k).addEventListener('input',e=>{P[k]=+e.target.value;sync();clearOn();schedule()});
+const pb=$('presets');
+function clearOn(){for(const b of pb.children)b.classList.remove('on')}
+pb.innerHTML=Object.keys(PRESETS).map(n=>'<button data-p="'+n+'">'+n+'</button>').join('');
+pb.addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.p;if(!n)return;Object.assign(P,PRESETS[n]);sync();clearOn();e.target.classList.add('on');schedule()});
+let zero=null,last=null;
+function onOri(e){if(e.beta==null)return;last=e;if(!zero)zero={b:e.beta,g:e.gamma,base:{...P}};
+  P.turn=Math.max(-180,Math.min(180,zero.base.turn+(e.gamma-zero.g)*2));P.flex=Math.max(-40,Math.min(90,zero.base.flex+(e.beta-zero.b)));sync();schedule()}
+$('motion').addEventListener('click',async()=>{
+  try{if(typeof DeviceOrientationEvent==='undefined')throw 0;
+    if(DeviceOrientationEvent.requestPermission){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw 0}
+    addEventListener('deviceorientation',onOri);$('motion').classList.add('on');$('msg').textContent='Twist the phone to turn the probe, tilt it forward or back to flex. Press Set zero to recalibrate.';
+    setTimeout(()=>{if(!last)$('msg').textContent='No motion data received. This viewer may block motion sensors; open the page on its own website in Safari.'},2500);
+  }catch(err){$('msg').textContent='Motion sensors are not available here. Open the page on its own website in Safari on an iPhone.'}
+});
+$('calib').addEventListener('click',()=>{zero=null});
+sync();init3D();render();
+$('presets').children[0].classList.add('on');
+}
+</script>
+</body>
+</html>
