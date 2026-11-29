@@ -46,27 +46,37 @@
 
 <div class="note warning"><strong>About the numbers on this page.</strong> Almost none of the thresholds below has been validated for intraoperative TEE. Most come from transthoracic, ICU, septic or postoperative studies, and Aykut et al. (2026) say so for every value in their tables. Treat them as reference points that raise or lower the probability of a state, and confirm them with invasive pressures and the response to treatment.</div>
 
-<h2 id="questions">1. Four questions, in order</h2>
-<p>The structure is adapted from the decision aid in Aykut et al. (2026). I changed one thing: fluid tolerance is checked <em>before</em> any fluid is given, including a fluid challenge (see <a href="#reading">section 4</a>).</p>
-
-<svg class="flow" viewBox="0 0 400 498" role="img" aria-labelledby="flowtitle">
-<title id="flowtitle">Four questions: structural cause, forward flow, can the RV take fluid, where is the limit; reassess after every intervention</title>
-<style>.b{fill:#fff;stroke:#9fc9cb;stroke-width:1.5}.t{font:600 16px system-ui,sans-serif;fill:#1b3040}.s{font:13.5px system-ui,sans-serif;fill:#506779}.a{stroke:#6a8a96;stroke-width:1.5;fill:none;marker-end:url(#ar)}.n{font:800 15px system-ui,sans-serif;fill:#087d80}.x{fill:#fff4ef;stroke:#e5a58f;stroke-width:1.5}.g{fill:#eef9f7;stroke:#9fc9cb;stroke-width:1.5}</style>
+<h2 id="questions">1. Why the questions come in this order</h2>
+<p>The circulation is a series circuit: everything the LV ejects first has to come back through the veins, the right heart and the lungs. Each station can fail in its own way, and TEE sees some stations directly and others only indirectly.</p>
+<svg class="flow" viewBox="0 0 400 656" role="img" aria-labelledby="flowtitle">
+<title id="flowtitle">The circulation as a series circuit: venous return, right ventricle, pulmonary circulation, LV filling, LV contraction, outflow where LVOT-VTI is measured, and systemic arteries, with how each fails and what TEE shows</title>
+<style>.b{fill:#fff;stroke:#9fc9cb;stroke-width:1.4}.m{fill:#eef9f7;stroke:#087d80;stroke-width:2}.t{font:650 15.5px system-ui,sans-serif;fill:#1b3040}.s{font:12.6px system-ui,sans-serif;fill:#506779}.k{font-weight:700;fill:#37596a}.tag{font:750 11.5px system-ui,sans-serif;fill:#087d80}.a{stroke:#6a8a96;stroke-width:1.5;fill:none;marker-end:url(#ar)}.loop{stroke:#b5c7ce;stroke-width:1.5;fill:none;stroke-dasharray:4 4;marker-end:url(#ar)}</style>
 <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6a8a96"/></marker></defs>
-<rect class="b" x="10" y="4" width="380" height="62" rx="12"/><text class="n" x="24" y="30">1</text><text class="t" x="44" y="30">Is there a structural cause?</text><text class="s" x="44" y="51">Tamponade, valve, LVOTO, severe failure</text>
-<path class="a" d="M200 66V88"/>
-<rect class="b" x="10" y="90" width="380" height="62" rx="12"/><text class="n" x="24" y="116">2</text><text class="t" x="44" y="116">Is forward flow adequate?</text><text class="s" x="44" y="137">LVOT-VTI: baseline, then the trend</text>
-<path class="a" d="M200 152V174"/>
-<rect class="b" x="10" y="176" width="380" height="62" rx="12"/><text class="n" x="24" y="202">3</text><text class="t" x="44" y="202">Can the RV tolerate fluid?</text><text class="s" x="44" y="223">Checked before any fluid is given</text>
-<path class="a" d="M100 238V260"/>
-<path class="a" d="M300 238V260"/>
-<rect class="g" x="10" y="262" width="180" height="62" rx="12"/><text class="t" x="24" y="288">Yes</text><text class="s" x="24" y="309">Go to question 4</text>
-<rect class="x" x="210" y="262" width="180" height="62" rx="12"/><text class="t" x="224" y="288">No</text><text class="s" x="224" y="309">RV-protective path</text>
-<path class="a" d="M100 324V346"/>
-<rect class="b" x="10" y="348" width="380" height="62" rx="12"/><text class="n" x="24" y="374">4</text><text class="t" x="44" y="374">Where is the limit?</text><text class="s" x="44" y="395">Preload · afterload · contractility</text>
-<path class="a" d="M200 410V432"/>
-<rect class="g" x="10" y="434" width="380" height="44" rx="10"/><text class="t" x="200" y="462" text-anchor="middle">Reassess VTI after every intervention</text>
+<rect class="b" x="34" y="6" width="360" height="80" rx="11"/><text class="t" x="48" y="29">Venous return</text><text class="tag" x="382" y="29" text-anchor="end">fluid enters here</text><text class="s" x="48" y="51"><tspan class="k">Fails: </tspan>Empty or pooled (hypovolemia, venodilation)</text><text class="s" x="48" y="72"><tspan class="k">TEE: </tspan>Small, hyperdynamic LV; SVC collapse</text>
+<path class="a" d="M214 86V99"/>
+<rect class="b" x="34" y="100" width="360" height="80" rx="11"/><text class="t" x="48" y="123">Right ventricle</text><text class="tag" x="382" y="123" text-anchor="end">first gate for fluid</text><text class="s" x="48" y="145"><tspan class="k">Fails: </tspan>Weak or pressure-loaded RV</text><text class="s" x="48" y="166"><tspan class="k">TEE: </tspan>TAPSE, S′, FAC, RV/LV ratio, septum</text>
+<path class="a" d="M214 180V193"/>
+<rect class="b" x="34" y="194" width="360" height="80" rx="11"/><text class="t" x="48" y="217">Pulmonary circulation</text><text class="s" x="48" y="239"><tspan class="k">Fails: </tspan>High PVR (hypoxia, hypercapnia, PEEP)</text><text class="s" x="48" y="260"><tspan class="k">TEE: </tspan>RV dilatation; TR- or PR-derived pressures</text>
+<path class="a" d="M214 274V287"/>
+<rect class="b" x="34" y="288" width="360" height="80" rx="11"/><text class="t" x="48" y="311">LV filling</text><text class="s" x="48" y="333"><tspan class="k">Fails: </tspan>Stiff LV, tamponade, septum pushed left</text><text class="s" x="48" y="354"><tspan class="k">TEE: </tspan>E/e′, chamber collapse, D-shaped septum</text>
+<path class="a" d="M214 368V381"/>
+<rect class="b" x="34" y="382" width="360" height="80" rx="11"/><text class="t" x="48" y="405">LV contraction</text><text class="s" x="48" y="427"><tspan class="k">Fails: </tspan>Low contractility, ischemia</text><text class="s" x="48" y="448"><tspan class="k">TEE: </tspan>EF, FAC, MAPSE, new wall-motion defects</text>
+<path class="a" d="M214 462V475"/>
+<rect class="m" x="34" y="476" width="360" height="80" rx="11"/><text class="t" x="48" y="499">Outflow</text><text class="tag" x="382" y="499" text-anchor="end">LVOT-VTI measured here</text><text class="s" x="48" y="521"><tspan class="k">Fails: </tspan>Dynamic LVOT obstruction, aortic stenosis</text><text class="s" x="48" y="542"><tspan class="k">TEE: </tspan>SAM, dagger-shaped Doppler, gradient</text>
+<path class="a" d="M214 556V569"/>
+<rect class="b" x="34" y="570" width="360" height="80" rx="11"/><text class="t" x="48" y="593">Systemic arteries</text><text class="tag" x="382" y="593" text-anchor="end">beyond the VTI</text><text class="s" x="48" y="615"><tspan class="k">Fails: </tspan>Too little tone (vasoplegia) or too much</text><text class="s" x="48" y="636"><tspan class="k">TEE: </tspan>Indirect only: VTI vs blood pressure, SVRI</text>
+<path class="loop" d="M34 610.0H16V46.0H31"/>
+<text class="s" transform="translate(11 325.0) rotate(-90)" text-anchor="middle">back to the veins</text>
 </svg>
+<p>Reading the circuit explains the order of the questions:</p>
+<ul>
+<li><strong>VTI is measured late in the circuit.</strong> LVOT-VTI sits at the outflow, so it reflects everything upstream. A low value says that flow failed somewhere before that point, or that the heart rate is high. It does not say where, which is why it is the entry point but never the diagnosis.</li>
+<li><strong>Fluid enters at the start and must pass the RV first.</strong> If the RV cannot handle more volume, extra fluid dilates the RV and pushes the septum to the left. The LV then fills less, so the LV can look “empty” for exactly the reason that fluid will make worse. That is why I check the RV before giving any fluid, including a test bolus.</li>
+<li><strong>A small LV has several upstream causes.</strong> It can be empty (venous return), starved (the RV or the lungs cannot deliver), or unable to fill (tamponade, a stiff ventricle, septal shift). Only the first is helped by fluid. TEE separates them by looking upstream of the LV.</li>
+<li><strong>Arterial tone sits after the measurement point.</strong> In vasoplegia, flow out of the heart can be normal or high while pressure is low. A normal VTI with hypotension therefore points beyond the heart.</li>
+<li><strong>Some failures need a fix, not a dose.</strong> Tamponade, an acute valve lesion or LVOT obstruction block the circuit mechanically, and some usual treatments make them worse (inotropes in LVOT obstruction). That is why they are excluded first.</li>
+</ul>
+<p>In practice this gives four questions, each covered below with the numbers from Aykut et al. (2026).</p>
 
 <div class="q">
 <h3>1. Is there a structural cause?</h3>
