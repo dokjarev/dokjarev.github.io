@@ -1,4 +1,4 @@
-/* EDAIC reviewer — Jarev Tools.
+/* Question reviewer — Jarev Tools.
  * Questions: questions.json, review log: log.jsonl (one JSON object per line),
  * both in a private GitHub repo reached with a fine-grained token.
  * Scheduling state is never stored: it is recomputed from the log, so the log
@@ -7,12 +7,14 @@
 (() => {
   const QFILE = 'questions.json';
   const LFILE = 'log.jsonl';
-  const KEY = { cfg: 'edaic.cfg', cache: 'edaic.cache', pending: 'edaic.pending' };
+  const KEY = { cfg: 'review.cfg', cache: 'review.cache', pending: 'review.pending' };
   const DAY = 864e5;
   const LETTERS = 'abcdefghij';
-  const TOPICS = {
-    A: ['Physiology', 'Pharmacology', 'Physics & clinical measurement', 'Statistics'],
-    B: ['General anaesthesia', 'Regional anaesthesia', 'Cardiothoracic', 'Neuroanaesthesia', 'Obstetric', 'Paediatric', 'Intensive care', 'Emergency medicine', 'Internal medicine', 'Pain']
+  // Topic suggestions per deck (free text is always allowed).
+  const DECK_TOPICS = {
+    'EDAIC Part I': ['A · Physiology', 'A · Pharmacology', 'A · Physics & clinical measurement', 'A · Statistics',
+      'B · General anaesthesia', 'B · Regional anaesthesia', 'B · Cardiothoracic', 'B · Neuroanaesthesia', 'B · Obstetric', 'B · Paediatric',
+      'B · Intensive care', 'B · Emergency medicine', 'B · Internal medicine', 'B · Pain']
   };
 
   /* ---------- storage ---------- */
@@ -20,7 +22,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
   };
-  const cfg = Object.assign({ owner: 'dokjarev', repo: 'edaic-bank', branch: 'main', token: '', newPerDay: 15, paper: '', topic: '' }, store.get(KEY.cfg, {}));
+  const cfg = Object.assign({ owner: 'dokjarev', repo: 'question-bank', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
   const saveCfg = () => store.set(KEY.cfg, cfg);
 
   const S = {
@@ -227,7 +229,7 @@
     for (const arr of m.values()) arr.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
     return m;
   }
-  const matchesFilter = q => !q.suspended && (!cfg.paper || q.paper === cfg.paper) && (!cfg.topic || q.topic === cfg.topic);
+  const matchesFilter = q => !q.suspended && (!cfg.deck || q.deck === cfg.deck) && (!cfg.topic || q.topic === cfg.topic);
   function buildQueue() {
     const now = Date.now(), m = byQuestion(), today = startOfDay(now);
     const due = [], fresh = []; let later = null;
@@ -291,23 +293,25 @@
     ({ review: renderReview, edit: renderEdit, bank: renderBank, stats: renderStats, settings: renderSettings })[S.view](v);
     renderBadge();
   }
-  const topicsInUse = () => [...new Set(S.questions.map(q => q.topic).filter(Boolean))].sort();
+  const topicsInUse = deck => [...new Set(S.questions.filter(q => q.deck === deck).map(q => q.topic).filter(Boolean))].sort();
+  const decksInUse = () => [...new Set(S.questions.map(q => q.deck).filter(Boolean))].sort();
   function filterBar(onChange) {
-    const paperSel = h('select', { 'aria-label': 'Paper', onchange: e => { cfg.paper = e.target.value; cfg.topic = ''; saveCfg(); onChange(); } },
-      h('option', { value: '', text: 'Both papers', selected: !cfg.paper }),
-      h('option', { value: 'A', text: 'Paper A', selected: cfg.paper === 'A' }),
-      h('option', { value: 'B', text: 'Paper B', selected: cfg.paper === 'B' }));
-    const topics = [...new Set(S.questions.filter(q => !cfg.paper || q.paper === cfg.paper).map(q => q.topic).filter(Boolean))].sort();
+    const decks = decksInUse();
+    if (cfg.deck && !decks.includes(cfg.deck)) decks.push(cfg.deck);
+    const deckSel = h('select', { 'aria-label': 'Deck', onchange: e => { cfg.deck = e.target.value; cfg.topic = ''; saveCfg(); onChange(); } },
+      h('option', { value: '', text: 'All decks', selected: !cfg.deck }),
+      decks.map(t => h('option', { value: t, text: t, selected: cfg.deck === t })));
+    const topics = [...new Set(S.questions.filter(q => !cfg.deck || q.deck === cfg.deck).map(q => q.topic).filter(Boolean))].sort();
     const topicSel = h('select', { 'aria-label': 'Topic', onchange: e => { cfg.topic = e.target.value; saveCfg(); onChange(); } },
       h('option', { value: '', text: 'All topics', selected: !cfg.topic }),
       topics.map(t => h('option', { value: t, text: t, selected: cfg.topic === t })));
-    return h('div', { class: 'grid2' }, paperSel, topicSel);
+    return h('div', { class: 'grid2' }, deckSel, topicSel);
   }
 
   /* Review */
   function renderReview(v) {
     if (!connected() && !S.questions.length) {
-      v.append(h('div', { class: 'panel' }, h('h1', { text: 'EDAIC reviewer' }),
+      v.append(h('div', { class: 'panel' }, h('h1', { text: 'Question reviewer' }),
         h('p', { text: 'Connect your private question repo first.' }),
         h('div', { class: 'actions' }, h('button', { class: 'primary', text: 'Open settings', onclick: () => go('settings') }))));
       return;
@@ -339,7 +343,7 @@
   function renderCard(cur) {
     const q = cur.q, r = cur.result, card = h('div', { class: 'panel' });
     card.append(h('div', { class: 'row spread' },
-      h('div', { class: 'row' }, h('span', { class: 'pill', text: `Paper ${q.paper || '?'}` }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
+      h('div', { class: 'row' }, h('span', { class: 'pill', text: q.deck || 'No deck' }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
         h('span', { class: `pill ${cur.isNew ? 'new' : 'grey'}`, text: cur.isNew ? 'New' : 'Review' }), q.type === 'sba' && h('span', { class: 'pill grey', text: 'Single best answer' })),
       h('button', { class: 'link', text: 'Edit', onclick: () => go('edit', { id: q.id }) })));
     card.append(h('div', { class: 'stem', text: q.stem }));
@@ -401,7 +405,7 @@
   }
   function commit(cur, grade) {
     const q = cur.q, r = cur.result;
-    const entry = { v: 1, rid: `${Date.now().toString(36)}-${rand(5)}`, qid: q.id, ts: isoLocal(), type: q.type || 'mtf', paper: q.paper || '', topic: q.topic || '',
+    const entry = { v: 1, rid: `${Date.now().toString(36)}-${rand(5)}`, qid: q.id, ts: isoLocal(), type: q.type || 'mtf', deck: q.deck || '', topic: q.topic || '',
       given: q.type === 'sba' ? cur.given : cur.given.map(g => g || '-'), correct: r.correct, score: r.score, max: r.max, grade, ms: cur.ms || 0 };
     S.pending.push(entry); savePending();
     skipped.delete(q.id);
@@ -409,7 +413,7 @@
   }
 
   /* Add / edit */
-  function blankQuestion() { return { id: '', type: 'mtf', paper: cfg.paper || 'A', topic: cfg.topic || '', stem: '', items: Array.from({ length: 5 }, () => ({ text: '', answer: null, explanation: '' })), explanation: '', source: '' }; }
+  function blankQuestion() { return { id: '', type: 'mtf', deck: cfg.deck || '', topic: cfg.topic || '', stem: '', items: Array.from({ length: 5 }, () => ({ text: '', answer: null, explanation: '' })), explanation: '', source: '' }; }
   let draft = null;
   function parsePaste(text, d) {
     const lines = String(text).replace(/\r/g, '').split('\n');
@@ -448,10 +452,13 @@
     }
     const typeSel = h('select', { onchange: e => { d.type = e.target.value; if (d.type === 'sba') { let seen = false; d.items.forEach(it => { if (it.answer && !seen) seen = true; else it.answer = false; }); } render(); } },
       h('option', { value: 'mtf', text: 'Multiple true/false', selected: d.type !== 'sba' }), h('option', { value: 'sba', text: 'Single best answer', selected: d.type === 'sba' }));
-    const paperSel = h('select', { onchange: e => { d.paper = e.target.value; render(); } },
-      h('option', { value: 'A', text: 'Paper A', selected: d.paper === 'A' }), h('option', { value: 'B', text: 'Paper B', selected: d.paper === 'B' }));
-    p.append(h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Type' }), typeSel), h('div', null, h('label', { text: 'Paper' }), paperSel)));
-    const dl = h('datalist', { id: 'topicList' }, [...new Set([...(TOPICS[d.paper] || []), ...topicsInUse()])].map(t => h('option', { value: t })));
+    const deckDl = h('datalist', { id: 'deckList' }, [...new Set(['EDAIC Part I', ...decksInUse()])].map(t => h('option', { value: t })));
+    const topicDl = h('datalist', { id: 'topicList' });
+    const fillTopics = () => topicDl.replaceChildren(...[...new Set([...topicsInUse(d.deck.trim()), ...(DECK_TOPICS[d.deck.trim()] || [])])].map(t => h('option', { value: t })));
+    fillTopics();
+    p.append(h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Type' }), typeSel),
+      h('div', null, h('label', { text: 'Deck' }), h('input', { type: 'text', list: 'deckList', value: d.deck || '', placeholder: 'e.g. EDAIC Part I, TEE, ECG', oninput: e => { d.deck = e.target.value; fillTopics(); } }), deckDl)));
+    const dl = topicDl;
     p.append(h('label', { text: 'Topic' }), h('input', { type: 'text', list: 'topicList', value: d.topic, oninput: e => { d.topic = e.target.value; } }), dl);
     p.append(h('label', { text: 'Stem' }), h('textarea', { rows: 3, value: d.stem, oninput: e => { d.stem = e.target.value; } }));
 
@@ -473,7 +480,7 @@
       const err = validate(d);
       if (err) { status.className = 'status error'; status.textContent = err; return; }
       const now = isoLocal();
-      const q = { id: d.id || newId(), type: d.type, paper: d.paper, topic: d.topic.trim(), stem: d.stem.trim(),
+      const q = { id: d.id || newId(), type: d.type, deck: (d.deck || '').trim(), topic: d.topic.trim(), stem: d.stem.trim(),
         items: d.items.filter(it => it.text.trim()).map(it => ({ text: it.text.trim(), answer: it.answer === true, explanation: (it.explanation || '').trim() })),
         explanation: (d.explanation || '').trim(), source: (d.source || '').trim(), created: d.created || now, updated: now };
       if (d.suspended) q.suspended = true;
@@ -503,6 +510,7 @@
     v.append(p);
   }
   function validate(d) {
+    if (!(d.deck || '').trim()) return 'Add a deck (e.g. EDAIC Part I).';
     if (!d.stem.trim()) return 'Add a stem.';
     const items = d.items.filter(it => it.text.trim());
     if (items.length < 2) return 'Add at least two statements.';
@@ -521,7 +529,7 @@
     v.append(search, count, list);
     function drawList() {
       const s = bankSearch.trim().toLowerCase();
-      const qs = S.questions.filter(q => (!cfg.paper || q.paper === cfg.paper) && (!cfg.topic || q.topic === cfg.topic) &&
+      const qs = S.questions.filter(q => (!cfg.deck || q.deck === cfg.deck) && (!cfg.topic || q.topic === cfg.topic) &&
         (!s || `${q.stem} ${q.items.map(i => i.text).join(' ')} ${q.topic}`.toLowerCase().includes(s)));
       count.textContent = `${qs.length} question${qs.length === 1 ? '' : 's'}`;
       list.replaceChildren(...qs.slice().reverse().map(q => {
@@ -529,7 +537,7 @@
         const items = ent.reduce((a, e) => { (e.correct || []).forEach(c => { if (c !== null) { a.n++; if (c) a.ok++; } }); return a; }, { n: 0, ok: 0 });
         return h('button', { class: 'entry', onclick: () => go('edit', { id: q.id }) },
           h('span', { class: 's', text: q.stem.length > 140 ? `${q.stem.slice(0, 140)}…` : q.stem }),
-          h('span', { class: 'row' }, h('span', { class: 'pill', text: q.paper }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
+          h('span', { class: 'row' }, h('span', { class: 'pill', text: q.deck || 'No deck' }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
             q.suspended ? h('span', { class: 'pill grey', text: 'Suspended' }) : !st ? h('span', { class: 'pill new', text: 'New' }) : h('span', { class: 'small muted', text: `${ent.length}× · ${items.n ? Math.round(100 * items.ok / items.n) : 0}% · ${fmtDue(st.due)}` })));
       }));
       if (!qs.length) list.append(h('p', { class: 'muted', text: S.questions.length ? 'No matches.' : 'No questions yet.' }));
@@ -557,14 +565,14 @@
       h('div', { class: 'barlabels' }, days.map((d, i) => h('span', { text: i % 2 ? '' : String(new Date(d).getDate()) }))));
 
     const groups = new Map();
-    for (const e of log) { const k = `${e.paper || '?'}|${e.topic || '(no topic)'}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
-    const rows = [...groups.entries()].map(([k, arr]) => { const [paper, topic] = k.split('|'); const s = itemStats(arr); return { paper, topic, n: arr.length, s, f: (s.ok + s.bad + s.skip) ? s.ok / (s.ok + s.bad + s.skip) : 0 }; })
+    for (const e of log) { const k = `${e.deck || '(no deck)'}|${e.topic || '(no topic)'}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); }
+    const rows = [...groups.entries()].map(([k, arr]) => { const [deck, topic] = k.split('|'); const s = itemStats(arr); return { deck, topic, n: arr.length, s, f: (s.ok + s.bad + s.skip) ? s.ok / (s.ok + s.bad + s.skip) : 0 }; })
       .sort((a, b) => a.f - b.f);
     v.append(h('h2', { text: 'By topic (weakest first)' }));
     if (!rows.length) v.append(h('p', { class: 'muted', text: 'No reviews yet.' }));
     else v.append(h('div', { class: 'scroll' }, h('table', null,
-      h('thead', null, h('tr', null, h('th', { text: 'Topic' }), h('th', { text: 'Paper' }), h('th', { text: 'Reviews' }), h('th', { text: 'Right' }), h('th', { text: 'Blank' }))),
-      h('tbody', null, rows.map(r => h('tr', null, h('td', { text: r.topic }), h('td', { text: r.paper }), h('td', { class: 'n', text: String(r.n) }), h('td', { class: 'n', text: pct(r.s) }),
+      h('thead', null, h('tr', null, h('th', { text: 'Deck' }), h('th', { text: 'Topic' }), h('th', { text: 'Reviews' }), h('th', { text: 'Right' }), h('th', { text: 'Blank' }))),
+      h('tbody', null, rows.map(r => h('tr', null, h('td', { text: r.deck }), h('td', { text: r.topic }), h('td', { class: 'n', text: String(r.n) }), h('td', { class: 'n', text: pct(r.s) }),
         h('td', { class: 'n', text: String(r.s.skip) })))))));
     v.append(h('p', { class: 'small muted', text: '“Right” counts statements answered correctly, out of all statements seen (blanks count as not right).' }));
 
@@ -609,7 +617,7 @@
     status);
     p.append(h('details', null, h('summary', { text: 'How to set this up (once)' }),
       h('ol', null,
-        h('li', null, 'On GitHub, create a new ', h('b', { text: 'private' }), ' repository, e.g. ', h('code', { text: 'edaic-bank' }), ', and tick “Add a README”.'),
+        h('li', null, 'On GitHub, create a new ', h('b', { text: 'private' }), ' repository, e.g. ', h('code', { text: 'question-bank' }), ', and tick “Add a README”.'),
         h('li', null, 'Settings → Developer settings → Personal access tokens → ', h('b', { text: 'Fine-grained tokens' }), ' → Generate new token.'),
         h('li', null, 'Repository access: “Only select repositories” → choose that repo. Permissions → Repository → ', h('b', { text: 'Contents: Read and write' }), '. Pick an expiry (max. 1 year).'),
         h('li', null, 'Copy the token, paste it here and press Save & connect. Repeat the paste on each device you use.')),
@@ -629,5 +637,5 @@
   loadAll();
 
   // exposed for tests only
-  window.__edaic = { schedule, score, parsePaste, b64enc, b64dec, isoLocal };
+  window.__review = { schedule, score, parsePaste, b64enc, b64dec, isoLocal };
 })();
