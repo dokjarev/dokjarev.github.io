@@ -3,7 +3,8 @@
 Public educational section of [jarev.nl](https://jarev.nl/academy/).
 
 ## Current files
-- `index.html`: Academy hub, topic tracks, and future media formats.
+- `index.html`: Academy index, grouped by clinical area, with a status (Written / Draft / Prototype) and last-updated date per item. Planned media formats are kept in this README, not on the public page.
+- `tee-mitral-scallops.html`: **Mitral scallops by TEE view**. First page using the notes template; scallop table from Hahn et al. 2013 with deep links into the simulator.
 - `peer-review.html`: Initial peer-review learning module, emphasizing Colombian Journal of Anesthesiology policies.
 - `cardiac-hemostasis.html`: Learning roadmap and primary guideline references for cardiac hemostasis.
 - `ecg-essentials.html`: **Part I — How clinicians reason with ECGs**. Clinical problem representation, pattern recognition vs hypothesis-driven reasoning, educational evidence, risk of anchoring, systematic verification and technical illustrations. Sources are linked inline at each claim.
@@ -46,3 +47,12 @@ When updating a topic, check hyperlinks, guidance dates, and any new evidence. K
 - Part II uses 2025 ACC/AHA ACS, 2023 ESC ACS, 2025 AHA ALS, and the 2024 EACTS/EACTAIC/EBCP CPB guideline, as well as the ECG-education papers.
 - The scenario prompts are author-generated learning illustrations; the papers are cited for the specific statements they support, not as if they validated the whole teaching sequence.
 - Before future finalization: author review of clinical text, references and device/browser display; consider independently created or appropriately licensed ECG tracings in the next iteration.
+
+## Notes template (29 November 2026)
+The Academy is study notes written to teach: useful to colleagues, and a reference to come back to. Each topic page follows:
+1. Question-style title (what someone would search for) and a meta description.
+2. Key facts from primary sources, with page-level citations.
+3. **My approach** (clearly labelled personal section): exam sequence, decisions I've made with reasons, pitfalls.
+4. Sources and an "Updated" date; status pill (Written / Draft / Outline / Prototype).
+Unverified statements are marked inline. SEO metadata (canonical, Open Graph, JSON-LD) is added by a script between `<!-- seo:start -->` and `<!-- seo:end -->`; new pages also go in `/sitemap.xml`. The simulator accepts a preset in the URL hash, e.g. `tee-simulator.html#ME%20LAX`.
+CPB notes are `noindex` and out of the sitemap until personally verified.

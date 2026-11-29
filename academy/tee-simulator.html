@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Interactive TEE probe simulator: move a virtual transoesophageal probe and see which mitral scallops each imaging plane cuts. Teaching prototype.">
 <title>TEE probe simulator</title>
+<!-- seo:start -->
+<link rel="canonical" href="https://jarev.nl/academy/tee-simulator.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Jarev">
+<meta property="og:title" content="TEE probe simulator">
+<meta property="og:description" content="Interactive TEE probe simulator: move a virtual transoesophageal probe and see which mitral scallops each imaging plane cuts. Teaching prototype.">
+<meta property="og:url" content="https://jarev.nl/academy/tee-simulator.html">
+<meta name="twitter:card" content="summary">
+<meta name="author" content="Jimmy Arévalo Romero">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "TEE probe simulator", "description": "Interactive TEE probe simulator: move a virtual transoesophageal probe and see which mitral scallops each imaging plane cuts. Teaching prototype.", "url": "https://jarev.nl/academy/tee-simulator.html", "inLanguage": "en", "dateModified": "2026-11-24", "author": {"@type": "Person", "name": "Jimmy Arévalo Romero", "jobTitle": "Anesthesiologist | PhD Candidate", "url": "https://jarev.nl/"}, "isPartOf": {"@type": "CollectionPage", "name": "Jarev Academy", "url": "https://jarev.nl/academy/"}}</script>
+<!-- seo:end -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +59,7 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
 <header>
 <p class="sub"><a href="index.html" style="color:var(--acc)">← Jarev Academy</a></p>
 <h1>TEE probe simulator</h1>
-<p class="sub">Move the probe, watch the plane cut the heart, and see which mitral scallops appear. Prototype with a simplified heart · Jarev Academy</p>
+<p class="sub">Move the probe, watch the plane cut the heart, and see which mitral scallops appear. Prototype with a simplified heart · <a href="tee-mitral-scallops.html" style="color:var(--acc)">Notes: mitral scallops by view</a> · <a href="index.html" style="color:var(--acc)">Jarev Academy</a></p>
 </header>
 <main>
 <section class="panel"><h2>Echo image</h2><canvas id="sector" width="480" height="400" aria-label="Simulated TEE sector image"></canvas><div id="readout"></div></section>
@@ -319,7 +331,11 @@ $('motion').addEventListener('click',async()=>{
 });
 $('calib').addEventListener('click',()=>{zero=null});
 sync();init3D();render();
-$('presets').children[0].classList.add('on');
+// Deep link to a preset, e.g. tee-simulator.html#ME%20LAX
+const hp=decodeURIComponent(location.hash.slice(1));
+const hb=[...pb.children].find(b=>b.dataset.p===hp)||pb.children[0];
+if(PRESETS[hb.dataset.p]){Object.assign(P,PRESETS[hb.dataset.p]);sync();schedule()}
+hb.classList.add('on');
 }
 </script>
 </body>
