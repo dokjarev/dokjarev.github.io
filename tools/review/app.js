@@ -22,7 +22,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
   };
-  const cfg = Object.assign({ owner: 'dokjarev', repo: 'question-bank', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
+  const cfg = Object.assign({ shuffle: true, owner: 'dokjarev', repo: 'question-bank', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
   const saveCfg = () => store.set(KEY.cfg, cfg);
 
   const S = {
@@ -320,7 +320,7 @@
     if (S.cur && !S.questions.some(q => q.id === S.cur.q.id)) S.cur = null;
     if (!S.cur) {
       const next = qu.due[0] || qu.fresh[0];
-      if (next) S.cur = { q: next, isNew: !qu.due.length, given: next.type === 'sba' ? null : next.items.map(() => null), start: Date.now(), result: null };
+      if (next) S.cur = newCur(next, !qu.due.length);
     }
     v.append(filterBar(() => { S.cur = null; render(); }));
     v.append(h('p', { class: 'small muted' }, `Due ${qu.due.length} · New ${qu.fresh.length}${qu.freshTotal > qu.fresh.length ? ` (of ${qu.freshTotal})` : ''} · Done today ${qu.reviewsToday}`));
@@ -348,8 +348,10 @@
       h('button', { class: 'link', text: 'Edit', onclick: () => go('edit', { id: q.id }) })));
     card.append(h('div', { class: 'stem', text: q.stem }));
 
-    q.items.forEach((it, i) => {
-      const L = LETTERS[i];
+    const order = (cur.order && cur.order.length === q.items.length) ? cur.order : q.items.map((_, i) => i);
+    order.forEach((i, pos) => {
+      const it = q.items[i];
+      const L = LETTERS[pos];
       if (q.type === 'sba') {
         let cls = 'item';
         if (r) cls += i === r.ci ? ' ok' : i === cur.given ? ' bad' : '';
@@ -394,19 +396,28 @@
     card.append(h('p', { class: 'small muted', text: 'The outlined button is the suggestion from your score; choose another if it felt different.' }));
     return card;
   }
+  function shuffledOrder(q) {
+    const idx = q.items.map((_, i) => i);
+    if (q.fixedOrder || cfg.shuffle === false) return idx;
+    for (let i = idx.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return idx;
+  }
+  function newCur(q, isNew) {
+    return { q, isNew, order: shuffledOrder(q), given: q.type === 'sba' ? null : q.items.map(() => null), start: Date.now(), result: null };
+  }
   const skipped = new Set();
   function skip(cur) {
     skipped.add(cur.q.id);
     const qu = buildQueue();
     const next = qu.due.find(q => !skipped.has(q.id)) || qu.fresh.find(q => !skipped.has(q.id));
     if (!next) { skipped.clear(); S.cur = null; render(); return; }
-    S.cur = { q: next, isNew: !qu.due.includes(next), given: next.type === 'sba' ? null : next.items.map(() => null), start: Date.now(), result: null };
+    S.cur = newCur(next, !qu.due.includes(next));
     render();
   }
   function commit(cur, grade) {
     const q = cur.q, r = cur.result;
     const entry = { v: 1, rid: `${Date.now().toString(36)}-${rand(5)}`, qid: q.id, ts: isoLocal(), type: q.type || 'mtf', deck: q.deck || '', topic: q.topic || '',
-      given: q.type === 'sba' ? cur.given : cur.given.map(g => g || '-'), correct: r.correct, score: r.score, max: r.max, grade, ms: cur.ms || 0 };
+      given: q.type === 'sba' ? cur.given : cur.given.map(g => g || '-'), correct: r.correct, score: r.score, max: r.max, grade, ms: cur.ms || 0, order: cur.order };
     S.pending.push(entry); savePending();
     skipped.delete(q.id);
     S.cur = null; render(); flush();
@@ -474,6 +485,7 @@
     });
     if (d.items.length < 10) p.append(h('button', { class: 'link', text: '+ Add statement', onclick: () => { d.items.push({ text: '', answer: d.type === 'sba' ? false : null, explanation: '' }); render(); } }));
     p.append(h('label', { text: 'General explanation (optional)' }), h('textarea', { rows: 3, value: d.explanation || '', oninput: e => { d.explanation = e.target.value; } }));
+    p.append(h('label', { class: 'small radio check' }, h('input', { type: 'checkbox', checked: !!d.fixedOrder, onchange: e => { d.fixedOrder = e.target.checked; } }), ' Keep statement order (e.g. “all of the above”, or statements that build on each other)'));
     p.append(h('label', { text: 'Source / reference (optional)' }), h('input', { type: 'text', value: d.source || '', placeholder: 'e.g. Miller 9th ed. ch. 27; own question', oninput: e => { d.source = e.target.value; } }));
 
     const save = async (another) => {
@@ -484,6 +496,7 @@
         items: d.items.filter(it => it.text.trim()).map(it => ({ text: it.text.trim(), answer: it.answer === true, explanation: (it.explanation || '').trim() })),
         explanation: (d.explanation || '').trim(), source: (d.source || '').trim(), created: d.created || now, updated: now };
       if (d.suspended) q.suspended = true;
+      if (d.fixedOrder) q.fixedOrder = true;
       status.className = 'status'; status.textContent = 'Saving…';
       try {
         await mutateQuestions(list => { const i = list.findIndex(x => x.id === q.id); if (i >= 0) list[i] = q; else list.push(q); }, `${editing ? 'Edit' : 'Add'} question ${q.id}`);
@@ -594,6 +607,7 @@
     const p = h('div', { class: 'panel' }, h('h1', { text: 'Settings' }),
       h('div', { class: 'grid2' }, h('div', null, inp('owner', 'GitHub owner')), h('div', null, inp('repo', 'Private repo'))),
       h('div', { class: 'grid2' }, h('div', null, inp('branch', 'Branch')), h('div', null, inp('newPerDay', 'New questions per day', 'number', { min: 0, max: 200 }))),
+      h('label', { class: 'small radio check' }, (f.shuffle = h('input', { type: 'checkbox', checked: cfg.shuffle !== false })), ' Shuffle statement order on each review'),
       inp('token', 'Fine-grained token', 'password', { placeholder: cfg.token ? 'saved on this device' : 'github_pat_…' }));
     f.token.value = '';
     p.append(h('p', { class: 'small muted', text: cfg.token ? 'A token is saved on this device. Leave the field empty to keep it.' : 'The token is stored only in this browser and sent only to api.github.com.' }));
@@ -601,6 +615,7 @@
       h('button', { class: 'primary', text: 'Save & connect', onclick: async () => {
         cfg.owner = f.owner.value.trim(); cfg.repo = f.repo.value.trim(); cfg.branch = f.branch.value.trim() || 'main';
         cfg.newPerDay = Math.max(0, Math.min(200, parseInt(f.newPerDay.value, 10) || 0));
+        cfg.shuffle = f.shuffle.checked;
         if (f.token.value.trim()) cfg.token = f.token.value.trim();
         saveCfg();
         if (!connected()) { status.className = 'status error'; status.textContent = 'Owner, repo and token are all needed.'; return; }

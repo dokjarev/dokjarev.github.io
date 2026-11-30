@@ -13,6 +13,7 @@ Scheduling (SM-2 variant, day-based) is **recomputed from the log** and never st
 ## Behaviour
 - Reviews are queued on the device first and then committed to `log.jsonl` (one commit per answer). On a sha conflict the file is re-read and the write retried; unsaved reviews survive reloads and are retried when the page is visible/online again.
 - New questions per day are capped (setting, default 15).
+- Statement order is shuffled on each review (setting; per-question "Keep statement order" opt-out). The log stores `order` (display position → original statement index); `given`/`correct` are always in original statement order.
 - Suggested grade from the score: 100% → Good, ≥80% → Hard, lower → Again; the user can override.
 
 ## Setup (once)
