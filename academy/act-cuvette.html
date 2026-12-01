@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An interactive model of what happens inside an activated clotting time cuvette: contact activation, thrombin generation, heparin and antithrombin, fibrin formation, and the two different endpoints analysers detect.">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>What is actually happening inside an ACT cuvette? | Jarev Academy</title>
+<!-- seo:start -->
+<link rel="canonical" href="https://jarev.nl/academy/act-cuvette.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Jarev">
+<meta property="og:title" content="What is actually happening inside an ACT cuvette? | Jarev Academy">
+<meta property="og:description" content="An interactive model of what happens inside an activated clotting time cuvette: contact activation, thrombin generation, heparin and antithrombin, fibrin formation, and the two different endpoints analysers detect.">
+<meta property="og:url" content="https://jarev.nl/academy/act-cuvette.html">
+<meta name="twitter:card" content="summary">
+<meta name="author" content="Jimmy Arévalo Romero">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "name": "What is actually happening inside an ACT cuvette? | Jarev Academy", "description": "An interactive model of what happens inside an activated clotting time cuvette: contact activation, thrombin generation, heparin and antithrombin, fibrin formation, and the two different endpoints analysers detect.", "url": "https://jarev.nl/academy/act-cuvette.html", "inLanguage": "en", "dateModified": "2026-12-01", "author": {"@type": "Person", "name": "Jimmy Arévalo Romero", "jobTitle": "Anesthesiologist | PhD Candidate", "url": "https://jarev.nl/"}, "headline": "What is actually happening inside an ACT cuvette?", "isPartOf": {"@type": "CollectionPage", "name": "Jarev Academy", "url": "https://jarev.nl/academy/"}}</script>
+<!-- seo:end -->
+<link rel="stylesheet" href="styles.css">
+<style>
+.sim{--panel:#fff;--panel-2:#f7fafb;--line:#dce6eb;--line-soft:#eaf0f3;--ink:#1b3040;--muted:#5f7482;
+ --thrombin:#b0760f;--fibrin:#b2405a;--heparin:#087d80;--at:#3d6b9e;--activator:#8a8071;--platelet:#8a5fa0;--warn:#a4751c;
+ --font-display:system-ui,-apple-system,"Segoe UI",sans-serif;--font-body:system-ui,-apple-system,"Segoe UI",sans-serif;
+ --font-mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+.sim .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:18px 0 14px}
+@media(max-width:900px){.sim .stage{grid-template-columns:minmax(0,1fr)}}
+.sim .card{background:var(--panel);border:1px solid var(--line);border-radius:13px;overflow:hidden;padding:0}
+.sim .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px 13px;border-bottom:1px solid var(--line-soft);background:var(--panel-2)}
+.sim .card-title{font-weight:700;font-size:.87rem}
+.sim .card-sub{font-family:var(--font-mono);font-size:.63rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sim canvas{display:block;width:100%;height:auto}
+.sim .clockrow{display:flex;align-items:baseline;gap:9px;padding:9px 13px;border-top:1px solid var(--line-soft)}
+.sim .clock{font-family:var(--font-mono);font-weight:700;font-size:1.45rem;font-variant-numeric:tabular-nums}
+.sim .clocklabel{font-family:var(--font-mono);font-size:.63rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.sim .transport{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin:0 0 18px}
+.sim button{font:inherit;font-size:.86rem;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer}
+.sim button:hover{background:var(--panel-2)}
+.sim button.primary{background:#087d80;color:#fff;border-color:#087d80}
+.sim button.primary:hover{background:#05595c}
+.sim .scrub{flex:1 1 180px;min-width:140px}
+.sim input[type=range]{width:100%;accent-color:#087d80;margin:0}
+.sim .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media(max-width:760px){.sim .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sim .tile{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.sim .tile.in{border-left:3px solid var(--at)}.sim .tile.out{border-left:3px solid var(--fibrin)}
+.sim .tile.out2{border-left:3px solid var(--thrombin)}.sim .tile.gap{border-left:3px solid var(--muted)}
+.sim .tile-k{font-family:var(--font-mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.sim .tile-v{font-family:var(--font-mono);font-weight:700;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.sim .tile-n{font-size:.72rem;color:var(--muted);margin-top:2px;line-height:1.35}
+.sim .note{background:#fffcf2;border:1px solid #efe3c4;border-left:3px solid var(--warn);border-radius:0 11px 11px 0;padding:11px 14px;margin:0 0 20px;font-size:.88rem;color:#4a4130}
+.sim .controls{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px}
+.sim .ctrl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:15px 20px}
+.sim .ctrl{min-width:0}
+.sim .ctrl-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:5px}
+.sim .ctrl-label{font-size:.82rem;font-weight:650}
+.sim .ctrl-val{font-family:var(--font-mono);font-size:.76rem;font-variant-numeric:tabular-nums;color:var(--muted)}
+.sim .ctrl-help{font-size:.76rem;color:var(--muted);margin-top:4px;line-height:1.45}
+.sim .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sim .seg button{flex:1;border:0;border-radius:0;border-right:1px solid var(--line);font-size:.72rem;font-weight:600;padding:7px 4px;line-height:1.25}
+.sim .seg button:last-child{border-right:0}
+.sim .seg button[aria-pressed=true]{background:#087d80;color:#fff}
+.sim .checks{display:flex;flex-direction:column;gap:7px}
+.sim .check{display:flex;align-items:flex-start;gap:8px;font-size:.82rem;cursor:pointer}
+.sim .check input{margin:2px 0 0;accent-color:#087d80}
+.sim .legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 13px;border-top:1px solid var(--line-soft);font-size:.72rem;color:var(--muted)}
+.sim .key{display:inline-flex;align-items:center;gap:6px}
+.sim .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+.sim .bar{width:14px;height:3px;border-radius:2px;flex:0 0 auto}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="container">
+<a class="brand" href="../index.html">JAREV</a>
+<nav class="site-nav" aria-label="Main navigation">
+<a href="../index.html">Home</a>
+<a href="index.html">Academy</a>
+</nav></div></header>
+
+<main class="container page-main">
+<div class="breadcrumb"><a href="index.html">Academy</a> / <a href="index.html#cardiac">Cardiac anesthesia &amp; TEE</a> / ACT cuvette</div>
+<article class="article">
+<header class="article-head">
+<p class="eyebrow">Cardiac anesthesia · Hemostasis</p>
+<h1>What is actually happening inside an ACT cuvette?</h1>
+<p class="lead">Heparin concentration is the one thing you set directly. The activated clotting time is what comes out of six variables at once. Move any control and watch the reported number change while the heparin concentration stays where you left it.</p>
+<span class="pill proto">Prototype</span> <span class="pill neutral">Updated 1 Dec 2026</span>
+</header>
+
+<div class="sim">
+<div class="note"><strong>What this is.</strong> An illustrative kinetic model, not a simulation of a real analyser. The direction and the rough size of each dependency follow the published behaviour of these assays; the absolute seconds are tuned to land in the clinical range, not calculated from rate constants. Never read a number off this page and use it on a patient. The reasoning behind it is in <a href="act-heparin-monitoring.html">the ACT notes</a>.</div>
+<div class="stage">
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Reaction chamber</span>
+      <span class="card-sub">contact activation &rarr; thrombin &rarr; fibrin</span>
+    </div>
+    <canvas id="chamber" width="760" height="620" role="img" aria-label="Animated schematic of contact activation on the activator surface, the phospholipid-dependent tenase and prothrombinase steps, thrombin generation, heparin-antithrombin inhibition of thrombin, and fibrin mesh formation."></canvas>
+    <div class="legend">
+      <span class="key"><span class="dot" style="background:var(--activator)"></span>activator surface</span>
+      <span class="key"><span class="dot" style="background:var(--platelet)"></span>platelet phospholipid</span>
+      <span class="key"><span class="dot" style="background:var(--thrombin)"></span>thrombin</span>
+      <span class="key"><span class="bar" style="background:var(--heparin)"></span>heparin</span>
+      <span class="key"><span class="dot" style="background:var(--at)"></span>antithrombin</span>
+      <span class="key"><span class="bar" style="background:var(--fibrin)"></span>fibrin</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <span class="card-title">Detector</span>
+      <span class="card-sub">two endpoints, one sample</span>
+    </div>
+    <canvas id="detector" width="760" height="620" role="img" aria-label="Animated schematic of the oscillating blood column in the cuvette channel with LED and photodetector, a flow-velocity trace crossing its detection threshold, and a thrombin-substrate current trace crossing its own threshold earlier."></canvas>
+    <div class="clockrow">
+      <span class="clocklabel">assay clock</span>
+      <span class="clock" id="clock">0 s</span>
+      <span class="clocklabel" id="phase">activating</span>
+    </div>
+  </div>
+</div>
+
+<div class="transport">
+  <button class="primary" id="play">Pause</button>
+  <button id="replay">Replay</button>
+  <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Scrub the assay clock"></div>
+</div>
+
+<div class="tiles">
+  <div class="tile in">
+    <div class="tile-k">Heparin in the sample</div>
+    <div class="tile-v" id="t-hep">3.0</div>
+    <div class="tile-n">IU/mL &mdash; the only thing you set directly</div>
+  </div>
+  <div class="tile out">
+    <div class="tile-k">Reported ACT</div>
+    <div class="tile-v" id="t-act">&mdash;</div>
+    <div class="tile-n" id="t-act-n">fibrin-detected endpoint</div>
+  </div>
+  <div class="tile out2">
+    <div class="tile-k">Thrombin-substrate endpoint</div>
+    <div class="tile-v" id="t-thr">&mdash;</div>
+    <div class="tile-n">electrochemical, fibrin-independent</div>
+  </div>
+  <div class="tile gap">
+    <div class="tile-k">Divergence</div>
+    <div class="tile-v" id="t-div">&mdash;</div>
+    <div class="tile-n">why two analysers disagree</div>
+  </div>
+</div>
+
+<div class="note" id="verdict"></div>
+
+<div class="controls">
+  <div class="ctrl-grid">
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Cartridge</span></div>
+      <div class="seg" id="seg-cart" role="group" aria-label="Cartridge">
+        <button data-cart="silica" aria-pressed="true">ACT+<br>silica&middot;kaolin&middot;PL</button>
+        <button data-cart="celite" aria-pressed="false">ACT-LR<br>celite</button>
+        <button data-cart="kaolin" aria-pressed="false">Kaolin ACT</button>
+      </div>
+      <div class="ctrl-help" id="cart-help"></div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Heparin</span><span class="ctrl-val" id="v-hep">3.0 IU/mL</span></div>
+      <input type="range" id="r-hep" min="0" max="6" step="0.1" value="3">
+      <div class="ctrl-help">Full bypass sits near 3&ndash;5 IU/mL. ACT+ is linear from 1.0; ACT-LR up to 2.5.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Antithrombin activity</span><span class="ctrl-val" id="v-at">100%</span></div>
+      <input type="range" id="r-at" min="0" max="120" step="5" value="100">
+      <div class="ctrl-help">Pull this to 30% and keep heparin at 5. Heparin is still there; the effect is not.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Fibrinogen</span><span class="ctrl-val" id="v-fib">3.0 g/L</span></div>
+      <input type="range" id="r-fib" min="0.6" max="5" step="0.1" value="3">
+      <div class="ctrl-help">Moves the fibrin-detected endpoint only. The thrombin trace does not notice.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Platelet count</span><span class="ctrl-val" id="v-plt">250 &times;10&sup9;/L</span></div>
+      <input type="range" id="r-plt" min="10" max="400" step="10" value="250">
+      <div class="ctrl-help">Platelet membrane is the phospholipid surface &mdash; unless the cartridge supplies its own.</div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-top"><span class="ctrl-label">Added conditions</span></div>
+      <div class="checks">
+        <label class="check"><input type="checkbox" id="c-gp"><span>GP IIb/IIIa inhibitor on board</span></label>
+        <label class="check"><input type="checkbox" id="c-apro"><span>High-dose aprotinin</span></label>
+      </div>
+      <div class="ctrl-help">Switch aprotinin on, then compare the celite cartridge with the silica one at the same heparin dose.</div>
+    </div>
+
+  </div>
+</div>
+
+</div>
+
+<h2 id="claims">What the model is claiming</h2>
+<ul>
+<li><strong>Contact activation is a loop, not a line.</strong> FXII autoactivates on the charged surface and kallikrein feeds back onto FXII. Celite leans on that loop; kaolin does not. Switch aprotinin on and compare the two cartridges at the same heparin dose.</li>
+<li><strong>Tenase and prothrombinase need a membrane.</strong> Without reagent phospholipid that membrane is the platelet, so thrombocytopenia and GP IIb/IIIa blockade lengthen the ACT with no change in heparin.</li>
+<li><strong>Heparin has no action of its own.</strong> Drop antithrombin to 30% and the chains keep drifting without capturing thrombin, at a full bypass heparin concentration.</li>
+<li><strong>The two detectors stop their clocks on different events.</strong> Lower the fibrinogen and watch the gap between the fibrin-detected and the thrombin-substrate endpoint open on the same sample.</li>
+</ul>
+<p><a href="act-heparin-monitoring.html">Read the notes this model belongs to →</a></p>
+<a class="back" href="index.html">← Back to the Academy</a>
+</article>
+</main>
+<footer class="footer"><div class="container"><span>Jarev Academy · Jimmy Arévalo Romero</span><span>Educational content · Not individualized medical advice</span></div></footer>
+<script>
+(function(){
+"use strict";
+var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- state ---------- */
+var S = { cart:"silica", hep:3, at:100, fib:3, plt:250, gp:false, apro:false };
+
+var CART = {
+  silica:{ act:1.00, k:1.30, aproF:1.00, exoPL:true,
+           help:"Silica, kaolin and phospholipid. Linear 1.0–6.0 IU/mL. Unaffected by aprotinin. The bypass cartridge." },
+  celite:{ act:0.95, k:1.90, aproF:0.45, exoPL:false,
+           help:"Celite. Linear 0–2.5 IU/mL, steeper at low dose, and the one aprotinin corrupts." },
+  kaolin:{ act:0.98, k:1.50, aproF:0.90, exoPL:false,
+           help:"Kaolin. Shallower than celite, and largely aprotinin-proof — the historical fix." }
+};
+
+/* ---------- model ---------- */
+function model(s){
+  var c = CART[s.cart];
+  var pf = Math.min(1.15, s.plt/250) * (s.gp ? 0.35 : 1);
+  var surf = c.exoPL ? (0.80 + 0.20*pf) : (0.25 + 0.75*pf);
+  var aproF = s.apro ? c.aproF : 1;
+  var hEff = s.hep * (s.at/100) / (1 + 0.10*s.hep);
+  var vNoHep = c.act * aproF * surf;
+  var v = vNoHep / (1 + c.k*hEff);
+  var fibF = Math.pow(3/Math.max(0.3,s.fib), 0.40);
+  var tFib = 120 * fibF / v;
+  var tThr = 95 / v;
+  return { v:v, vNoHep:vNoHep, hEff:hEff, surf:surf, aproF:aproF, pf:pf,
+           tFib:Math.min(1400,tFib), tThr:Math.min(1400,tThr), fibF:fibF,
+           hepMult:(1 + c.k*hEff), overRange: s.cart==="celite" ? tFib>600 : tFib>1000 };
+}
+var M = model(S);
+
+/* smooth logistic signals, 0.5 exactly at the endpoint */
+function logistic(x){ return 1/(1+Math.exp(-x)); }
+function thrombinAt(t){ return logistic((t - M.tThr)/(0.20*M.tThr)); }
+function fibrinAt(t){ return logistic((t - M.tFib)/(0.15*M.tFib)); }
+function activationAt(t){ return 1 - Math.exp(-t/16); }
+
+/* ---------- clock ---------- */
+var RATE = 30;                 /* virtual seconds per real second */
+var tv = 0;                    /* virtual seconds */
+var playing = !reduced;
+var endPad = 0;
+function span(){ return M.tFib * 1.22; }
+
+/* ---------- canvases ---------- */
+function setup(id){
+  var cv = document.getElementById(id);
+  var ctx = cv.getContext("2d");
+  return { cv:cv, ctx:ctx, w:0, h:0 };
+}
+var CH = setup("chamber");
+var DT = setup("detector");
+
+function resize(o, ratio){
+  var cssW = o.cv.clientWidth || 360;
+  var cssH = Math.round(cssW*ratio);
+  var dpr = Math.min(2, window.devicePixelRatio||1);
+  o.cv.width = Math.round(cssW*dpr);
+  o.cv.height = Math.round(cssH*dpr);
+  o.cv.style.height = cssH+"px";
+  o.ctx.setTransform(dpr,0,0,dpr,0,0);
+  o.w = cssW; o.h = cssH;
+}
+var SIMROOT=document.querySelector(".sim");
+function col(n){ return getComputedStyle(SIMROOT).getPropertyValue(n).trim(); }
+var C = {};
+function readColors(){
+  ["--ink","--muted","--line","--line-soft","--panel","--panel-2","--thrombin","--fibrin","--heparin","--at","--activator","--platelet","--warn"].forEach(function(k){ C[k]=col(k); });
+}
+
+/* ---------- particles ---------- */
+var rnd = (function(){ var s=12345; return function(){ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }; })();
+var contactDots=[], platelets=[], hepChains=[], atDots=[], thrDots=[], fibSegs=[];
+function seed(){
+  contactDots=[]; platelets=[]; hepChains=[]; atDots=[]; thrDots=[]; fibSegs=[];
+  var i;
+  for(i=0;i<26;i++) contactDots.push({x:rnd(),y:0.30+rnd()*0.52,ph:rnd()*6.28,sp:0.25+rnd()*0.5,on:false});
+  for(i=0;i<9;i++) platelets.push({x:0.10+rnd()*0.80,y:0.34+rnd()*0.44,r:rnd()*6.28,sp:(rnd()-0.5)*0.5});
+  for(i=0;i<22;i++) hepChains.push({x:rnd(),y:0.12+rnd()*0.70,ph:rnd()*6.28,sp:0.3+rnd()*0.7,len:0.05+rnd()*0.04});
+  for(i=0;i<22;i++) atDots.push({x:rnd(),y:0.12+rnd()*0.70,ph:rnd()*6.28,sp:0.3+rnd()*0.7});
+  for(i=0;i<70;i++) thrDots.push({x:rnd(),y:0.18+rnd()*0.62,ph:rnd()*6.28,sp:0.4+rnd()*0.9,cap:rnd()});
+  for(i=0;i<54;i++){
+    var ax=rnd(), ay=0.14+rnd()*0.70;
+    fibSegs.push({x:ax,y:ay,a:rnd()*3.14,len:0.07+rnd()*0.13,born:rnd()});
+  }
+}
+seed();
+
+/* ---------- chamber drawing ---------- */
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
+}
+function alpha(hex,a){
+  var h=hex.replace("#","");
+  if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  var n=parseInt(h,16);
+  return "rgba("+((n>>16)&255)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+}
+
+function drawChamber(){
+  var ctx=CH.ctx, w=CH.w, h=CH.h;
+  ctx.clearRect(0,0,w,h);
+
+  var act=activationAt(tv), thr=thrombinAt(tv), fibm=fibrinAt(tv);
+
+  /* cascade ladder down the left */
+  var narrow = w<470;
+  var ladX=12, ladW= narrow ? (w-24) : Math.min(148, w*0.30);
+  var steps=[
+    {t:"FXII → FXIIa", s:"on activator surface", lit:Math.min(1,act*1.25), pl:false},
+    {t:"FXI → FXIa", s:"kallikrein feedback", lit:Math.min(1,Math.max(0,act*1.1-0.10)), pl:false},
+    {t:"tenase  IXa·VIIIa", s:"needs phospholipid", lit:Math.min(1,Math.max(0,act*1.0-0.22))*M.surf, pl:true},
+    {t:"prothrombinase  Xa·Va", s:"needs phospholipid", lit:Math.min(1,Math.max(0,act-0.32))*M.surf, pl:true},
+    {t:"prothrombin → IIa", s:"thrombin", lit:thr, pl:false},
+    {t:"fibrinogen → fibrin", s:"the detected event", lit:fibm, pl:false}
+  ];
+  var sh= narrow?40:42, top=14;
+  for(var i=0;i<steps.length;i++){
+    var st=steps[i], y=top+i*sh;
+    var accent = i===4?C["--thrombin"] : (i===5?C["--fibrin"] : (st.pl?C["--platelet"]:C["--activator"]));
+    ctx.fillStyle=C["--panel-2"]; roundRect(ctx,ladX,y,ladW,sh-9,5); ctx.fill();
+    ctx.strokeStyle=C["--line-soft"]; ctx.lineWidth=1; ctx.stroke();
+    /* fill bar proportional to flux */
+    var f=Math.max(0,Math.min(1,st.lit));
+    ctx.fillStyle=alpha(accent,0.16+0.30*f);
+    roundRect(ctx,ladX,y,ladW*f,sh-9,5); ctx.fill();
+    ctx.fillStyle=alpha(accent,0.55+0.45*f);
+    ctx.fillRect(ladX,y,2.5,sh-9);
+    ctx.save(); ctx.beginPath(); ctx.rect(ladX,y,ladW-6,sh-9); ctx.clip();
+    ctx.fillStyle=C["--ink"];
+    ctx.font="600 10.5px "+'system-ui, sans-serif';
+    ctx.textBaseline="alphabetic";
+    ctx.fillText(st.t, ladX+9, y+15);
+    ctx.fillStyle=C["--muted"];
+    ctx.font="400 9px "+'ui-monospace, monospace';
+    ctx.fillText(st.s, ladX+9, y+27);
+    ctx.restore();
+    if(i<steps.length-1){
+      ctx.strokeStyle=alpha(C["--muted"],0.45); ctx.lineWidth=1;
+      ctx.beginPath(); ctx.moveTo(ladX+ladW/2,y+sh-9); ctx.lineTo(ladX+ladW/2,y+sh-2); ctx.stroke();
+    }
+  }
+
+  /* chamber well to the right of the ladder */
+  var px, py, pw, ph;
+  if(narrow){ px=12; py=top+steps.length*sh+6; pw=w-24; ph=h-py-12; }
+  else { px=ladX+ladW+14; py=14; pw=w-px-12; ph=h-28; }
+  ctx.save();
+  ctx.fillStyle=C["--panel-2"]; roundRect(ctx,px,py,pw,ph,8); ctx.fill();
+  ctx.strokeStyle=C["--line"]; ctx.lineWidth=1; ctx.stroke();
+  roundRect(ctx,px,py,pw,ph,8); ctx.clip();
+
+  var X=function(u){ return px+u*pw; }, Y=function(u){ return py+u*ph; };
+  var tt = tv*0.05;
+
+  /* activator surface band at the bottom */
+  var bandY=py+ph-26;
+  ctx.fillStyle=alpha(C["--activator"],0.18);
+  ctx.fillRect(px,bandY,pw,26);
+  for(var g=0;g<Math.round(pw/9);g++){
+    var gx=px+g*9+ (g%2?3:0);
+    var gh=5+((g*37)%9);
+    ctx.fillStyle=alpha(C["--activator"],0.55);
+    ctx.beginPath();
+    ctx.moveTo(gx,bandY+26); ctx.lineTo(gx+4.5,bandY+26-gh); ctx.lineTo(gx+9,bandY+26);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle=C["--muted"];
+  ctx.font="500 9px "+'ui-monospace, monospace';
+  ctx.fillText(S.cart==="celite"?"CELITE SURFACE":(S.cart==="kaolin"?"KAOLIN SURFACE":"SILICA / KAOLIN / PHOSPHOLIPID"), px+8, bandY+17);
+
+  /* aprotinin veil over the surface for celite */
+  if(S.apro && CART[S.cart].aproF<0.95){
+    ctx.fillStyle=alpha(C["--warn"],0.16);
+    ctx.fillRect(px,bandY-10,pw,36);
+    ctx.fillStyle=alpha(C["--warn"],0.95);
+    ctx.font="600 9px "+'ui-monospace, monospace';
+    ctx.fillText("APROTININ BLOCKS KALLIKREIN FEEDBACK", px+8, bandY-16);
+  }
+
+  /* contact factor dots migrating to the surface and flipping */
+  for(var ci=0;ci<contactDots.length;ci++){
+    var d=contactDots[ci];
+    var prog=Math.min(1, act*1.3);
+    var dx=X((d.x+Math.sin(tt*d.sp+d.ph)*0.03+1)%1);
+    var home=Y(0.30+((ci*13)%40)/100*0.5);
+    var stagger=((ci*29)%5)*7;
+    var dy=home+(bandY-18-stagger-home)*Math.min(1,prog*1.1);
+    var isOn = prog>0.25+((ci%7)/14);
+    ctx.fillStyle=isOn?alpha(C["--at"],0.85):alpha(C["--muted"],0.5);
+    ctx.beginPath(); ctx.arc(dx,dy,isOn?3.4:2.6,0,6.2832); ctx.fill();
+  }
+
+  /* platelets with phospholipid rims */
+  for(var pi=0;pi<platelets.length;pi++){
+    var p=platelets[pi];
+    if(pi/platelets.length > Math.max(0.12,M.pf)) continue;
+    var cx=X((p.x+Math.sin(tt*0.4+p.r)*0.02+1)%1), cy=Y(p.y+Math.cos(tt*0.3+p.r)*0.015);
+    var rr=8;
+    ctx.save(); ctx.translate(cx,cy); ctx.rotate(p.r+tt*p.sp*0.2);
+    ctx.fillStyle=alpha(C["--platelet"],0.30);
+    ctx.beginPath(); ctx.ellipse(0,0,rr,rr*0.62,0,0,6.2832); ctx.fill();
+    var rim=S.gp?0.25:Math.min(1,act*1.2);
+    ctx.strokeStyle=alpha(C["--platelet"],0.35+0.6*rim); ctx.lineWidth=1.6+1.4*rim;
+    ctx.beginPath(); ctx.ellipse(0,0,rr,rr*0.62,0,0,6.2832); ctx.stroke();
+    if(S.gp){
+      ctx.strokeStyle=alpha(C["--warn"],0.9); ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(-rr*0.7,-rr*0.5); ctx.lineTo(rr*0.7,rr*0.5); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  if(CART[S.cart].exoPL){
+    ctx.fillStyle=alpha(C["--platelet"],0.85);
+    ctx.font="500 9px "+'ui-monospace, monospace';
+    var pl="+ REAGENT PHOSPHOLIPID";
+    ctx.fillText(pl, px+pw-8-ctx.measureText(pl).width, py+15);
+  }
+
+  /* heparin chains + antithrombin */
+  var nHep=Math.round(hepChains.length*Math.min(1,S.hep/6));
+  var atFrac=S.at/100;
+  for(var hi=0;hi<nHep;hi++){
+    var hc=hepChains[hi];
+    var hx=X((hc.x+tt*0.02*hc.sp+1)%1), hy=Y(hc.y+Math.sin(tt*0.5+hc.ph)*0.03);
+    var bound = (hi/Math.max(1,nHep)) < atFrac;
+    ctx.strokeStyle=alpha(C["--heparin"],bound?0.95:0.40);
+    ctx.lineWidth=bound?2.6:1.6;
+    ctx.beginPath();
+    for(var k=0;k<=6;k++){
+      var u=k/6, sx=hx+u*hc.len*pw, sy=hy+Math.sin(u*9+tt)*3;
+      if(k===0) ctx.moveTo(sx,sy); else ctx.lineTo(sx,sy);
+    }
+    ctx.stroke();
+    if(bound){
+      ctx.fillStyle=alpha(C["--at"],0.9);
+      ctx.beginPath(); ctx.arc(hx+hc.len*pw*0.5,hy-7,4.6,0,6.2832); ctx.fill();
+      ctx.fillStyle=C["--panel"];
+      ctx.font="600 6px "+'ui-monospace, monospace';
+      ctx.fillText("AT", hx+hc.len*pw*0.5-4.4, hy-5);
+    }
+  }
+  if(S.hep>0.2 && atFrac<0.45){
+    ctx.fillStyle=alpha(C["--warn"],0.95);
+    ctx.font="600 9px "+'ui-monospace, monospace';
+    ctx.fillText("HEPARIN PRESENT, COFACTOR ABSENT — CHAINS INERT", px+8, py+16);
+  }
+
+  /* thrombin dots: produced, then captured in proportion to inhibition */
+  var captured = Math.min(0.92, M.hEff*CART[S.cart].k/(1+M.hEff*CART[S.cart].k));
+  var nThr=Math.round(thrDots.length*Math.min(1,thr*1.05));
+  for(var ti=0;ti<nThr;ti++){
+    var td=thrDots[ti];
+    var txp=X((td.x+Math.sin(tt*td.sp*0.5+td.ph)*0.05+1)%1);
+    var typ=Y(td.y+Math.cos(tt*td.sp*0.4+td.ph)*0.04);
+    var isCap = td.cap < captured;
+    if(isCap){
+      ctx.strokeStyle=alpha(C["--heparin"],0.7); ctx.lineWidth=1.2;
+      ctx.beginPath(); ctx.arc(txp,typ,6.5,0,6.2832); ctx.stroke();
+      ctx.fillStyle=alpha(C["--thrombin"],0.22);
+    } else {
+      ctx.fillStyle=alpha(C["--thrombin"],0.95);
+    }
+    ctx.beginPath(); ctx.arc(txp,typ,4.2,0,6.2832); ctx.fill();
+  }
+
+  /* fibrin mesh */
+  if(fibm>0.01){
+    var nF=Math.round(fibSegs.length*Math.min(1,fibm*1.1));
+    ctx.lineCap="round";
+    for(var fi=0;fi<nF;fi++){
+      var f=fibSegs[fi];
+      var grow=Math.max(0,Math.min(1,(fibm-f.born*0.55)/0.45));
+      if(grow<=0) continue;
+      var sxp=X(f.x), syp=Y(f.y);
+      var exp_=sxp+Math.cos(f.a)*f.len*pw*grow, eyp=syp+Math.sin(f.a)*f.len*ph*0.8*grow;
+      ctx.strokeStyle=alpha(C["--fibrin"],0.30+0.50*grow*Math.min(1,S.fib/3));
+      ctx.lineWidth=1+1.8*grow*Math.min(1.2,S.fib/3);
+      ctx.beginPath(); ctx.moveTo(sxp,syp); ctx.lineTo(exp_,eyp); ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+/* ---------- detector drawing ---------- */
+function drawDetector(){
+  var ctx=DT.ctx, w=DT.w, h=DT.h;
+  ctx.clearRect(0,0,w,h);
+  var pad=14;
+  var fibm=fibrinAt(tv), thr=thrombinAt(tv);
+
+  /* --- channel with oscillating column --- */
+  var chH=78, chY=pad+20, chX=pad, chW=w-pad*2;
+  ctx.fillStyle=C["--muted"];
+  ctx.font="500 9.5px "+'ui-monospace, monospace';
+  ctx.fillText("CUVETTE CHANNEL · LED + PHOTODETECTOR", chX, pad+10);
+
+  ctx.fillStyle=C["--panel-2"]; roundRect(ctx,chX,chY,chW,chH,7); ctx.fill();
+  ctx.strokeStyle=C["--line"]; ctx.stroke();
+
+  var amp = Math.max(0, 1-fibm);
+  var osc = Math.sin(tv*0.9);
+  var colW = chW*0.42;
+  var cx0 = chX + chW*0.29 + osc*amp*chW*0.22 - colW/2;
+  ctx.save(); roundRect(ctx,chX+5,chY+5,chW-10,chH-10,5); ctx.clip();
+  var grd=ctx.createLinearGradient(cx0,0,cx0+colW,0);
+  grd.addColorStop(0, alpha(C["--fibrin"],0.30));
+  grd.addColorStop(0.5, alpha(C["--fibrin"],0.55));
+  grd.addColorStop(1, alpha(C["--fibrin"],0.30));
+  ctx.fillStyle=grd;
+  ctx.fillRect(cx0, chY+5, colW, chH-10);
+  /* fibrin strands inside the column once it sets */
+  if(fibm>0.15){
+    ctx.strokeStyle=alpha(C["--fibrin"],0.8); ctx.lineWidth=1.2;
+    for(var s=0;s<14;s++){
+      var sx=cx0+ (s*colW/14) + 3;
+      ctx.beginPath();
+      ctx.moveTo(sx, chY+8);
+      ctx.lineTo(sx+6*Math.sin(s*1.7), chY+chH-8);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  /* LED + detector */
+  var mid=chX+chW*0.29;
+  ctx.fillStyle=alpha(C["--thrombin"],0.9);
+  ctx.beginPath(); ctx.arc(mid, chY-6, 4.5, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle=alpha(C["--thrombin"],0.35); ctx.lineWidth=1;
+  ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(mid, chY-2); ctx.lineTo(mid, chY+chH+4); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=C["--muted"];
+  ctx.beginPath(); ctx.arc(mid, chY+chH+8, 4, 0, 6.2832); ctx.fill();
+
+  /* --- traces --- */
+  var gTop=chY+chH+30, gH=(h-gTop-pad-18)/2, gap=18;
+  var tMax=Math.max(span(), M.tThr*1.25);
+
+  function axes(y0, label, accent){
+    ctx.fillStyle=C["--panel-2"]; roundRect(ctx,pad,y0,w-pad*2,gH,6); ctx.fill();
+    ctx.strokeStyle=C["--line-soft"]; ctx.stroke();
+    ctx.fillStyle=C["--muted"];
+    ctx.font="500 9.5px "+'ui-monospace, monospace';
+    ctx.fillText(label, pad+8, y0+13);
+  }
+
+  /* flow velocity trace */
+  axes(gTop, "FLOW VELOCITY → CLOT DETECTED", C["--fibrin"]);
+  (function(){
+    var y0=gTop, x0=pad+8, x1=w-pad-8, yb=y0+gH-10, yt=y0+20;
+    /* threshold */
+    var thY=yb-(yt-yb)*-0.22;
+    thY=yb-(gH-30)*0.22;
+    ctx.strokeStyle=alpha(C["--muted"],0.55); ctx.setLineDash([4,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,thY); ctx.lineTo(x1,thY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C["--muted"]; ctx.font="400 8.5px "+'ui-monospace, monospace';
+    ctx.fillText("detection threshold", x1-92, thY-4);
+    /* trace */
+    ctx.strokeStyle=C["--fibrin"]; ctx.lineWidth=1.8;
+    ctx.beginPath();
+    var n=160, drawn=false;
+    for(var i=0;i<=n;i++){
+      var t=i/n*tMax;
+      if(t>tv) break;
+      var v=1-fibrinAt(t);
+      var xx=x0+(t/tMax)*(x1-x0), yy=yb-(gH-30)*(0.05+0.92*v);
+      if(!drawn){ ctx.moveTo(xx,yy); drawn=true; } else ctx.lineTo(xx,yy);
+    }
+    ctx.stroke();
+    /* endpoint marker */
+    if(tv>=M.tFib){
+      var ex=x0+(M.tFib/tMax)*(x1-x0);
+      ctx.strokeStyle=C["--fibrin"]; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(ex,yt-6); ctx.lineTo(ex,yb); ctx.stroke();
+      ctx.fillStyle=C["--fibrin"];
+      ctx.font="600 10px "+'ui-monospace, monospace';
+      var lbl=Math.round(M.tFib)+" s";
+      var lw=ctx.measureText(lbl).width;
+      ctx.fillText(lbl, Math.min(ex+5, x1-lw), yt+2);
+    }
+  })();
+
+  /* thrombin substrate trace */
+  axes(gTop+gH+gap, "THROMBIN-SUBSTRATE CURRENT → CLOT NOT REQUIRED", C["--thrombin"]);
+  (function(){
+    var y0=gTop+gH+gap, x0=pad+8, x1=w-pad-8, yb=y0+gH-10, yt=y0+20;
+    var thY=yb-(gH-30)*0.50;
+    ctx.strokeStyle=alpha(C["--muted"],0.55); ctx.setLineDash([4,4]); ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(x0,thY); ctx.lineTo(x1,thY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=C["--muted"]; ctx.font="400 8.5px "+'ui-monospace, monospace';
+    ctx.fillText("detection threshold", x1-92, thY-4);
+    ctx.strokeStyle=C["--thrombin"]; ctx.lineWidth=1.8;
+    ctx.beginPath();
+    var n=160, drawn=false;
+    for(var i=0;i<=n;i++){
+      var t=i/n*tMax;
+      if(t>tv) break;
+      var v=thrombinAt(t);
+      var xx=x0+(t/tMax)*(x1-x0), yy=yb-(gH-30)*(0.03+0.94*v);
+      if(!drawn){ ctx.moveTo(xx,yy); drawn=true; } else ctx.lineTo(xx,yy);
+    }
+    ctx.stroke();
+    if(tv>=M.tThr){
+      var ex=x0+(M.tThr/tMax)*(x1-x0);
+      ctx.strokeStyle=C["--thrombin"]; ctx.lineWidth=1.4;
+      ctx.beginPath(); ctx.moveTo(ex,yt-6); ctx.lineTo(ex,yb); ctx.stroke();
+      ctx.fillStyle=C["--thrombin"];
+      ctx.font="600 10px "+'ui-monospace, monospace';
+      var lbl=Math.round(M.tThr)+" s";
+      var lw=ctx.measureText(lbl).width;
+      ctx.fillText(lbl, Math.min(ex+5, x1-lw), yt+2);
+    }
+  })();
+}
+
+/* ---------- readouts ---------- */
+function fmt(t){ return t>=1395 ? ">1400 s" : Math.round(t)+" s"; }
+function paint(){
+  document.getElementById("t-hep").textContent = S.hep.toFixed(1);
+  var act=document.getElementById("t-act");
+  act.textContent = fmt(M.tFib);
+  document.getElementById("t-act-n").textContent =
+    M.overRange ? "above this cartridge's stated range" : "fibrin-detected endpoint";
+  document.getElementById("t-thr").textContent = fmt(M.tThr);
+  var dv=M.tFib-M.tThr;
+  document.getElementById("t-div").textContent = (dv>0?"+":"")+Math.round(dv)+" s";
+  document.getElementById("clock").textContent = Math.round(tv)+" s";
+  var ph = tv<M.tThr? "thrombin building" : (tv<M.tFib? "fibrin forming" : "endpoint reached");
+  if(tv<22) ph="contact activation";
+  document.getElementById("phase").textContent = ph;
+  document.getElementById("cart-help").textContent = CART[S.cart].help;
+  document.getElementById("v-hep").textContent = S.hep.toFixed(1)+" IU/mL";
+  document.getElementById("v-at").textContent = S.at+"%";
+  document.getElementById("v-fib").textContent = S.fib.toFixed(1)+" g/L";
+  document.getElementById("v-plt").textContent = S.plt+" ×10⁹/L";
+  verdict();
+}
+
+function verdict(){
+  var base = model({cart:S.cart,hep:0,at:100,fib:3,plt:250,gp:false,apro:false});
+  var terms=[];
+  var hepX = M.hepMult;
+  if(hepX>1.05) terms.push({n:"heparin·antithrombin", x:hepX,
+    s:"heparin "+S.hep.toFixed(1)+" IU/mL with antithrombin at "+S.at+"%"});
+  var surfX = base.surf/M.surf;
+  if(surfX>1.05) terms.push({n:"procoagulant surface", x:surfX,
+    s:(S.gp?"GP IIb/IIIa blockade":"")+(S.gp&&S.plt<200?" plus ":"")+(S.plt<200?"platelets "+S.plt:"")+
+      (CART[S.cart].exoPL?" — blunted by the reagent phospholipid":" — no reagent phospholipid to buffer it")});
+  if(M.aproF<0.98) terms.push({n:"aprotinin on the contact loop", x:1/M.aproF,
+    s:"aprotinin blocks kallikrein feedback onto FXII, which this activator depends on"});
+  if(Math.abs(M.fibF-1)>0.03) terms.push({n:"fibrinogen", x:M.fibF,
+    s:"fibrinogen "+S.fib.toFixed(1)+" g/L moves the fibrin endpoint and not the thrombin endpoint"});
+
+  terms.sort(function(a,b){ return b.x-a.x; });
+  var el=document.getElementById("verdict");
+  if(!terms.length){
+    el.innerHTML = "<b>Nothing is perturbing this sample.</b> The reported ACT of about "+Math.round(M.tFib)+
+      " s is this cartridge's own baseline. Change one knob and the number moves while the heparin concentration stays put.";
+    return;
+  }
+  var top=terms[0];
+  var rest = terms.slice(1).map(function(t){ return t.n+" ×"+t.x.toFixed(2); }).join(", ");
+  var hepNote = (S.hep>1 && S.at<50)
+    ? " <b>The heparin is in the sample and doing almost nothing</b> — more heparin would raise the concentration, not the effect."
+    : "";
+  el.innerHTML = "<b>Dominant term: "+top.n+", ×"+top.x.toFixed(2)+".</b> "+top.s+"."+
+    (rest? " Also acting: "+rest+"." : "")+hepNote+
+    " Reported ACT "+Math.round(M.tFib)+" s against a thrombin-substrate endpoint of "+Math.round(M.tThr)+
+    " s on the same blood.";
+}
+
+/* ---------- loop ---------- */
+var last=null;
+function frame(ts){
+  if(last===null) last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  if(playing){
+    if(tv < span()){ tv += dt*RATE; if(tv>span()) tv=span(); }
+    else { endPad+=dt; if(endPad>1.6){ tv=0; endPad=0; } }
+    document.getElementById("scrub").value = Math.round(tv/span()*1000);
+  }
+  readColors();
+  drawChamber(); drawDetector(); paint();
+  requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+function remodel(){
+  M = model(S);
+  if(tv>span()) tv=span();
+}
+function onResize(){ var narrow=(CH.cv.clientWidth||360)<470; resize(CH, narrow?1.50:0.86); resize(DT, narrow?1.08:0.86); }
+window.addEventListener("resize", onResize);
+
+document.getElementById("seg-cart").addEventListener("click", function(e){
+  var b=e.target.closest("button[data-cart]"); if(!b) return;
+  S.cart=b.getAttribute("data-cart");
+  Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){
+    x.setAttribute("aria-pressed", x===b ? "true":"false");
+  });
+  remodel(); tv=0;
+});
+function bind(id, key, parse){
+  document.getElementById(id).addEventListener("input", function(){
+    S[key]=parse(this.value); remodel();
+  });
+}
+bind("r-hep","hep",parseFloat);
+bind("r-at","at",function(v){return parseInt(v,10);});
+bind("r-fib","fib",parseFloat);
+bind("r-plt","plt",function(v){return parseInt(v,10);});
+document.getElementById("c-gp").addEventListener("change", function(){ S.gp=this.checked; remodel(); });
+document.getElementById("c-apro").addEventListener("change", function(){ S.apro=this.checked; remodel(); });
+
+document.getElementById("play").addEventListener("click", function(){
+  playing=!playing; this.textContent = playing? "Pause":"Play";
+});
+document.getElementById("replay").addEventListener("click", function(){
+  tv=0; endPad=0; playing=true; document.getElementById("play").textContent="Pause";
+});
+document.getElementById("scrub").addEventListener("input", function(){
+  playing=false; document.getElementById("play").textContent="Play";
+  tv = (parseInt(this.value,10)/1000)*span();
+});
+
+onResize();
+readColors();
+if(reduced){
+  tv = M.tFib*1.05;
+  document.getElementById("play").textContent="Play";
+  document.getElementById("scrub").value = Math.round(tv/span()*1000);
+} else {
+  tv = M.tFib*0.62;
+  document.getElementById("scrub").value = Math.round(tv/span()*1000);
+}
+requestAnimationFrame(frame);
+})();
+</script></body></html>
