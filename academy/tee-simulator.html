@@ -70,6 +70,7 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
 <div class="row"><label for="flex">Ante (+) / retroflex</label><input type="range" id="flex" min="-40" max="90" step="1"><output id="o-flex"></output></div>
 <div class="row"><label for="lat">Flex left / right (+)</label><input type="range" id="lat" min="-30" max="30" step="1"><output id="o-lat"></output></div>
 <div class="row"><label for="omni">Multiplane angle</label><input type="range" id="omni" min="0" max="180" step="1"><output id="o-omni"></output></div>
+<p id="lvl" style="margin:4px 0 0;color:#9aa8c2;font-size:14px"></p>
 <div class="presets" id="presets"></div>
 <div class="presets"><button id="motion">Phone motion (beta)</button><button id="calib">Set zero</button></div>
 <p id="msg"></p>
@@ -265,7 +266,7 @@ function render(){
   for(const [n,a] of Object.entries(acc)){if(a.n<45)continue;label(n,a.x/a.n,a.y/a.n,'#4fc1c6')}
   const tot=Object.values(segAcc).reduce((t,s)=>t+s.n,0);lastSegs=Object.entries(segAcc).filter(([k,s])=>s.n>=Math.max(3,0.08*tot)).sort((a,b)=>a[1].th/a[1].n-b[1].th/b[1].n);
   for(const [k,s] of lastSegs)label(k,s.x/s.n,s.y/s.n-14,'#ffd27a');
-  sx.fillStyle='#9aa8c2';sx.textAlign='left';sx.fillText(Math.round(P.omni)+'°',10,16);
+  sx.fillStyle='#9aa8c2';sx.textAlign='left';sx.fillText(Math.round(P.omni)+'° · '+level(+P.depth),10,16);
   drawMV(pose);
   readout();
   if(typeof drawECG==="function")drawECG();
@@ -300,9 +301,9 @@ function init3D(){
   if(!window.THREE){$('three').textContent='3D view unavailable (library did not load).';return}
   const el=$('three');scene=new THREE.Scene();
   const world=new THREE.Group();world.scale.set(-1,1,1);scene.add(world);
-  camera=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,0.1,200);camera.up.set(0,0,1);camera.position.set(-11,19,7);
+  camera=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,0.1,200);camera.up.set(0,0,1);camera.position.set(-17,25,4);
   renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(el.clientWidth,el.clientHeight);renderer.setClearColor(0x0e1626);el.appendChild(renderer.domElement);
-  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,3,-1);controls.update();controls.addEventListener('change',()=>renderer.render(scene,camera))}
+  if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,2,-3.5);controls.update();controls.addEventListener('change',()=>renderer.render(scene,camera))}
   scene.add(new THREE.AmbientLight(0xffffff,0.6));const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(-10,20,15);scene.add(dl);
   const col={L:0xf0806a,R:0x5b8fd6,A:0xd9534f,P:0x6f8fe0};
   const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:0.28,depthWrite:false});
@@ -320,8 +321,13 @@ function init3D(){
     else m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,transparent:true,opacity:0.8}));
     const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);world.add(m);valveMeshes.push({m,n:vv.n});
   }
-  const path=[];for(let z=12;z>=-13;z-=0.5){const s=Math.min(1,Math.max(0,(-z-5)/3));path.push(new THREE.Vector3(1.5*s,1.2*s,z))}
-  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color:0x56657f})));
+  const giPts=[];for(let z=12;z>=-9;z-=0.5)giPts.push(new THREE.Vector3(...pathAt(z)));
+  const giMat=(c,o)=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide});
+  world.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(giPts),60,0.95,16,false),giMat(0xd9a36a,0.22)));
+  const stom=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),giMat(0xd9a36a,0.2));stom.scale.set(3.6,2.7,3.3);stom.position.set(3.0,1.0,-10.6);world.add(stom);
+  const dia=new THREE.Mesh(new THREE.SphereGeometry(1,40,12,0,Math.PI*2,0,Math.PI*0.32),giMat(0xc98b8b,0.13));dia.scale.set(11,4.5,9);dia.rotation.x=Math.PI/2;dia.position.set(0.5,2.5,-11.0);world.add(dia);
+  const lbl=(t,pos)=>{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='600 30px sans-serif';g.fillStyle='#e8eef8';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,32);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthTest:false}));sp.scale.set(6,1.5,1);sp.position.set(-pos[0],pos[1],pos[2]);scene.add(sp)};
+  lbl('Esophagus',[-1.2,-2.5,4.5]);lbl('Diaphragm',[-9.5,2.5,-9]);lbl('Stomach',[5.8,0.6,-12.6]);
   const pm=new THREE.MeshLambertMaterial({color:0x56626e,side:THREE.DoubleSide});
   shaft=new THREE.Mesh(new THREE.BufferGeometry(),pm);world.add(shaft);
   bend=new THREE.Mesh(new THREE.BufferGeometry(),pm);world.add(bend);
@@ -378,7 +384,8 @@ $('play').addEventListener('click',()=>setPlaying(!playing));
 $('sys').addEventListener('click',()=>{setPlaying(false);ecgPos=Math.floor(ecgPos)+0.2;setPhase(0.2);render()});
 $('dia').addEventListener('click',()=>{setPlaying(false);ecgPos=Math.floor(ecgPos)+0.65;setPhase(0.65);render()});
 let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
-function sync(){for(const k of keys){$(k).value=P[k];$('o-'+k).textContent=(k==='depth'?(+P[k]).toFixed(1):Math.round(P[k]))+units[k]}}
+function level(d){return d<27?'UE':d<37?'ME':d<40?'GE junction':d<44?'TG':'deep TG'}
+function sync(){for(const k of keys){$(k).value=P[k];$('o-'+k).textContent=(k==='depth'?(+P[k]).toFixed(1):Math.round(P[k]))+units[k]}$('lvl').textContent='Probe level: '+level(+P.depth)}
 for(const k of keys)$(k).addEventListener('input',e=>{P[k]=+e.target.value;sync();clearOn();schedule()});
 const pb=$('presets');
 function clearOn(){for(const b of pb.children)b.classList.remove('on')}
