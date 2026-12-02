@@ -40,6 +40,10 @@
 .sim button.primary{background:#087d80;color:#fff;border-color:#087d80}
 .sim button.primary:hover{background:#05595c}
 .sim .scrub{flex:1 1 180px;min-width:140px}
+.sim .speed{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.sim .speed button{border:0;border-radius:0;padding:7px 12px;font-size:15px;line-height:1;min-width:38px}
+.sim .speed button[aria-disabled=true]{opacity:.35;cursor:default}
+.sim .speedval{font-family:var(--font-mono);font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted);padding:0 10px;min-width:92px;text-align:center;border-left:1px solid var(--line);border-right:1px solid var(--line)}
 .sim input[type=range]{width:100%;accent-color:#087d80;margin:0}
 .sim .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
 @media(max-width:760px){.sim .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -124,6 +128,11 @@
 <div class="transport">
   <button class="primary" id="play">Pause</button>
   <button id="replay">Replay</button>
+<div class="speed" role="group" aria-label="Playback speed">
+<button id="slower" type="button" aria-label="Slower">−</button>
+<span class="speedval" id="speedval">1× real time</span>
+<button id="faster" type="button" aria-label="Faster">+</button>
+</div>
   <div class="scrub"><input type="range" id="scrub" min="0" max="1000" value="0" step="1" aria-label="Scrub the assay clock"></div>
 </div>
 
@@ -257,8 +266,10 @@ function fibrinAt(t){ return logistic((t - M.tFib)/(0.15*M.tFib)); }
 function activationAt(t){ return 1 - Math.exp(-t/16); }
 
 /* ---------- clock ---------- */
-var RATE = 30;                 /* virtual seconds per real second */
-var tv = 0;                    /* virtual seconds */
+var SPEEDS = [1,2,5,10,30,60]; /* virtual seconds per real second */
+var si = 0;                    /* index into SPEEDS; 0 is real time */
+var tv = 0;                    /* assay clock, virtual seconds */
+var rt = 0;                    /* real seconds since load, drives the motion */
 var playing = !reduced;
 var endPad = 0;
 function span(){ return M.tFib * 1.22; }
@@ -376,7 +387,7 @@ function drawChamber(){
   roundRect(ctx,px,py,pw,ph,8); ctx.clip();
 
   var X=function(u){ return px+u*pw; }, Y=function(u){ return py+u*ph; };
-  var tt = tv*0.05;
+  var tt = rt*0.9;
 
   /* activator surface band at the bottom */
   var bandY=py+ph-26;
@@ -523,7 +534,7 @@ function drawDetector(){
   ctx.strokeStyle=C["--line"]; ctx.stroke();
 
   var amp = Math.max(0, 1-fibm);
-  var osc = Math.sin(tv*0.9);
+  var osc = Math.sin(rt*2.4);
   var colW = chW*0.42;
   var cx0 = chX + chW*0.29 + osc*amp*chW*0.22 - colW/2;
   ctx.save(); roundRect(ctx,chX+5,chY+5,chW-10,chH-10,5); ctx.clip();
@@ -699,8 +710,9 @@ var last=null;
 function frame(ts){
   if(last===null) last=ts;
   var dt=Math.min(0.05,(ts-last)/1000); last=ts;
+  rt += dt;
   if(playing){
-    if(tv < span()){ tv += dt*RATE; if(tv>span()) tv=span(); }
+    if(tv < span()){ tv += dt*SPEEDS[si]; if(tv>span()) tv=span(); }
     else { endPad+=dt; if(endPad>1.6){ tv=0; endPad=0; } }
     document.getElementById("scrub").value = Math.round(tv/span()*1000);
   }
@@ -723,7 +735,7 @@ document.getElementById("seg-cart").addEventListener("click", function(e){
   Array.prototype.forEach.call(this.querySelectorAll("button"), function(x){
     x.setAttribute("aria-pressed", x===b ? "true":"false");
   });
-  remodel(); tv=0;
+  remodel();
 });
 function bind(id, key, parse){
   document.getElementById(id).addEventListener("input", function(){
@@ -736,6 +748,16 @@ bind("r-fib","fib",parseFloat);
 bind("r-plt","plt",function(v){return parseInt(v,10);});
 document.getElementById("c-gp").addEventListener("change", function(){ S.gp=this.checked; remodel(); });
 document.getElementById("c-apro").addEventListener("change", function(){ S.apro=this.checked; remodel(); });
+
+function paintSpeed(){
+  var v=SPEEDS[si];
+  document.getElementById("speedval").textContent = (v===1? "1\u00d7 real time" : v+"\u00d7 faster");
+  document.getElementById("slower").setAttribute("aria-disabled", si===0?"true":"false");
+  document.getElementById("faster").setAttribute("aria-disabled", si===SPEEDS.length-1?"true":"false");
+}
+document.getElementById("slower").addEventListener("click", function(){ if(si>0){ si--; paintSpeed(); } });
+document.getElementById("faster").addEventListener("click", function(){ if(si<SPEEDS.length-1){ si++; paintSpeed(); } });
+paintSpeed();
 
 document.getElementById("play").addEventListener("click", function(){
   playing=!playing; this.textContent = playing? "Pause":"Play";
