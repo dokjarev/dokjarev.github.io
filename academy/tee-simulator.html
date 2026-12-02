@@ -63,7 +63,7 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
 </header>
 <main>
 <section class="panel"><h2>Echo image</h2><canvas id="sector" width="480" height="400" aria-label="Simulated TEE sector image"></canvas><div id="readout"></div></section>
-<section class="panel"><h2>Probe and imaging plane in 3D (drag to rotate)</h2><div id="three"></div></section>
+<section class="panel"><h2>Probe and imaging plane in 3D: seen from the front, patient's left on your right (drag to rotate)</h2><div id="three"></div></section>
 <section class="panel"><h2>Probe controls</h2>
 <div class="row"><label for="depth">Advance / withdraw</label><input type="range" id="depth" min="24" max="45" step="0.1"><output id="o-depth"></output></div>
 <div class="row"><label for="turn">Turn (right +)</label><input type="range" id="turn" min="-180" max="180" step="1"><output id="o-turn"></output></div>
@@ -276,6 +276,7 @@ let scene,camera,renderer,controls,fan,tipM,shaft,ok3D=false;
 function init3D(){
   if(!window.THREE){$('three').textContent='3D view unavailable (library did not load).';return}
   const el=$('three');scene=new THREE.Scene();
+  const world=new THREE.Group();world.scale.set(-1,1,1);scene.add(world);
   camera=new THREE.PerspectiveCamera(40,el.clientWidth/el.clientHeight,0.1,200);camera.up.set(0,0,1);camera.position.set(-11,19,7);
   renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(el.clientWidth,el.clientHeight);renderer.setClearColor(0x0e1626);el.appendChild(renderer.domElement);
   if(THREE.OrbitControls){controls=new THREE.OrbitControls(camera,renderer.domElement);controls.target.set(0,3,-1);controls.update();controls.addEventListener('change',()=>renderer.render(scene,camera))}
@@ -286,7 +287,7 @@ function init3D(){
     let m;
     if(s.t==='ell'){m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),mat(col[s.side]));const M4=new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.ax[0]),new THREE.Vector3(...s.ax[1]),new THREE.Vector3(...s.ax[2]));m.quaternion.setFromRotationMatrix(M4);m.scale.set(s.r[0],s.r[1],s.r[2]);m.position.set(...s.c)}
     else{const d=V.sub(s.p1,s.p0),L=V.len(d);m=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,L,18,1,true),mat(col[s.side]));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...V.norm(d)));m.position.set(...V.add(s.p0,V.mul(d,0.5)))}
-    scene.add(m);
+    world.add(m);
   }
   const segCol={A1:0xc8baff,A2:0x9d86f0,A3:0x6e55d8,P1:0xffc2d6,P2:0xf08cb0,P3:0xd45a87};
   for(const vv of VALVES){
@@ -294,14 +295,14 @@ function init3D(){
     const eu=vv.n==='MV'?mvEU:V.norm(V.cross(vv.nrm,Math.abs(vv.nrm[2])<0.9?[0,0,1]:[1,0,0])),ev=V.cross(vv.nrm,eu);
     if(vv.n==='MV'){const pos=g.attributes.position,cs=[];for(let i=0;i<pos.count;i++){const u=pos.getX(i),v=pos.getY(i),c=new THREE.Color(segCol[mvSeg(u,v,vv.R)]);cs.push(c.r,c.g,c.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}))}
     else m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,transparent:true,opacity:0.8}));
-    const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);scene.add(m);
+    const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);world.add(m);
   }
   const path=[];for(let z=12;z>=-13;z-=0.5){const s=Math.min(1,Math.max(0,(-z-5)/3));path.push(new THREE.Vector3(1.5*s,1.2*s,z))}
-  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color:0x56657f})));
-  tipM=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));scene.add(tipM);
-  shaft=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff}));scene.add(shaft);
+  world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color:0x56657f})));
+  tipM=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));world.add(tipM);
+  shaft=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff}));world.add(shaft);
   window.__tex=new THREE.CanvasTexture(sc);
-  fan=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:window.__tex,side:THREE.DoubleSide,transparent:true,opacity:0.92}));scene.add(fan);
+  fan=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:window.__tex,side:THREE.DoubleSide,transparent:true,opacity:0.92}));world.add(fan);
   ok3D=true;new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(scene,camera)}).observe(el);
 }
 function update3D(pose){
