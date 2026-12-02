@@ -343,12 +343,16 @@ function update3D(pose){
   for(const o of valveMeshes)o.m.visible=!valveOpen(o.n);
   const A=pose.a,Bv=pose.b,ctr=V.sub(pose.tip,V.mul(Bv,0.6));
   head.position.set(...ctr);head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...V.cross(A,Bv)),new THREE.Vector3(...A),new THREE.Vector3(...Bv)));
-  const P0=V.sub(ctr,V.mul(A,1.9)),S=pathAt(pose.tip[2]+4.5);
+  const P0=V.sub(ctr,V.mul(A,1.9)),t0=[0,0,-1],Lb=3.5;
   const vec=v=>new THREE.Vector3(...v);
-  const curve=new THREE.CubicBezierCurve3(vec(S),vec(V.add(S,[0,0,-1.8])),vec(V.sub(P0,V.mul(A,1.8))),vec(P0));
-  bend.geometry.dispose();bend.geometry=new THREE.TubeGeometry(curve,28,0.5,12,false);
-  const pts=[];for(let z=12;z>S[2];z-=0.5)pts.push(vec(pathAt(z)));pts.push(vec(S));
-  shaft.geometry.dispose();shaft.geometry=pts.length>1?new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),0.5,12,false):new THREE.BufferGeometry();
+  const ct=Math.max(-1,Math.min(1,V.dot(t0,A))),th=Math.acos(ct);
+  let S,arc=[];
+  if(th<1e-3){S=V.sub(P0,V.mul(t0,Lb));for(let i=0;i<=12;i++)arc.push(vec(V.add(S,V.mul(t0,Lb*i/12))))}
+  else{const n=V.norm(V.sub(A,V.mul(t0,ct))),R=Lb/th;
+    S=V.sub(P0,V.add(V.mul(t0,R*Math.sin(th)),V.mul(n,R*(1-Math.cos(th)))));
+    for(let i=0;i<=24;i++){const f=th*i/24;arc.push(vec(V.add(S,V.add(V.mul(t0,R*Math.sin(f)),V.mul(n,R*(1-Math.cos(f)))))))}}
+  bend.geometry.dispose();bend.geometry=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc),32,0.5,12,false);
+  shaft.geometry.dispose();shaft.geometry=new THREE.TubeGeometry(new THREE.LineCurve3(vec([S[0],S[1],12]),vec(S)),8,0.5,12,false);
   renderer.render(scene,camera);
 }
 const ec=$('ecg'),ex=ec.getContext('2d');
