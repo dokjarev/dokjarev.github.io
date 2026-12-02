@@ -9,7 +9,7 @@ Public educational section of [jarev.nl](https://jarev.nl/academy/).
 - `cardiac-hemostasis.html`: Learning roadmap and primary guideline references for cardiac hemostasis.
 - `ecg-essentials.html`: **Part I — How clinicians reason with ECGs**. Clinical problem representation, pattern recognition vs hypothesis-driven reasoning, educational evidence, risk of anchoring, systematic verification and technical illustrations. Sources are linked inline at each claim.
 - `ecg-clinical-cases.html`: **Part II — ECG reasoning in clinical practice**. Four original progressive clinical examples (chest pain, sudden collapse, declamping, separation from CPB), with diagnostic prompts and linked primary guidelines and literature.
-- `tee-prebypass-baseline.html`: **Complete pre-bypass TEE baseline** (draft, `noindex`, not in the sitemap until verified). Reeves 2013 basic (11 views), Hahn 2013 comprehensive (28 views) and Rong 2025 AHA statement.
+- `tee-cabg-prebypass.html`: **Pre-bypass TEE for CABG** (draft, `noindex`, not in the sitemap). First page of a TEE series by procedure: pre-bypass, then transition off bypass, then post-bypass. Sources: Reeves 2013, Hahn 2013, Rong 2025. `tee-prebypass-baseline.html` is a redirect stub to it.
 - `tee-simulator.html`: **TEE probe simulator (prototype)**. Interactive, self-contained page: probe controls, live simulated sector image from a simplified geometric heart, 3D view of the imaging plane (Three.js r128 from CDN) and a mitral surgeon's-view map with the current cut. Presets tuned to the scallop lists in Hahn et al. 2013 for ME 4C, ME LAX and ME commissural; other views approximate and unvalidated.
 - `styles.css`: Shared Academy styling.
 
