@@ -62,7 +62,7 @@ footer{padding:0 max(4vw,16px) 30px;color:var(--mute);font-size:13px;max-width:1
 <p class="sub">Move the probe, watch the plane cut the heart, and see which mitral scallops appear. Prototype with a simplified heart · <a href="tee-mitral-scallops.html" style="color:var(--acc)">Notes: mitral scallops by view</a> · <a href="index.html" style="color:var(--acc)">Jarev Academy</a></p>
 </header>
 <main>
-<section class="panel"><h2>Echo image</h2><canvas id="sector" width="480" height="400" aria-label="Simulated TEE sector image"></canvas><div id="readout"></div></section>
+<section class="panel"><h2>Echo image</h2><canvas id="sector" width="480" height="400" aria-label="Simulated TEE sector image"></canvas><canvas id="ecg" width="480" height="70" aria-label="Simulated ECG with the current moment of the cardiac cycle" style="width:100%;height:auto;display:block;background:#000;border-radius:8px;margin-top:6px"></canvas><div class="presets"><button id="play">Pause</button><button id="sys">Freeze in systole</button><button id="dia">Freeze in diastole</button></div><div id="readout"></div></section>
 <section class="panel"><h2>Probe and imaging plane in 3D: seen from the front, patient's left on your right (drag to rotate)</h2><div id="three"></div></section>
 <section class="panel"><h2>Probe controls</h2>
 <div class="row"><label for="depth">Advance / withdraw</label><input type="range" id="depth" min="24" max="45" step="0.1"><output id="o-depth"></output></div>
@@ -150,11 +150,27 @@ function mvSeg(u,v,R){
   const k=u>R/3?'1':(u<-R/3?'3':'2');
   return(ant?'A':'P')+k;
 }
+const CYC={vT:1,vL:1,vW:1,a:1,mvOpen:false,avOpen:false,phase:0.15};
+function setPhase(t){
+  t=((t%1)+1)%1;CYC.phase=t;
+  const sys=t<0.36?Math.sin(Math.PI*t/0.36):0;
+  CYC.vT=1-0.2*sys;CYC.vL=1-0.08*sys;CYC.vW=1+0.45*sys;
+  const ak=(t>0.8&&t<0.96)?Math.sin(Math.PI*(t-0.8)/0.16):0;
+  CYC.a=1+0.08*sys-0.1*ak;
+  CYC.avOpen=t>0.04&&t<0.33;CYC.mvOpen=t>0.42&&t<0.97;
+}
+function dynR(s){
+  if(s.n==='LV')return[[s.r[0]*CYC.vL,s.r[1]*CYC.vT,s.r[2]*CYC.vT],s.w*CYC.vW];
+  if(s.n==='RV')return[[s.r[0]*CYC.vT,s.r[1]*CYC.vT,s.r[2]*CYC.vL],s.w*CYC.vW];
+  if(s.n==='LA'||s.n==='RA'||s.n==='LAA')return[s.r.map(x=>x*CYC.a),s.w];
+  return[s.r,s.w];
+}
+function valveOpen(n){return(n==='MV'||n==='TV')?CYC.mvOpen:CYC.avOpen}
 function inStruct(s,p){
   if(s.t==='ell'){
-    const d=V.sub(p,s.c);
+    const d=V.sub(p,s.c),[r,w]=dynR(s);
     let q=0,q2=0;
-    for(let i=0;i<3;i++){const x=V.dot(d,s.ax[i]);q+=(x/s.r[i])**2;q2+=(x/(s.r[i]+s.w))**2}
+    for(let i=0;i<3;i++){const x=V.dot(d,s.ax[i]);q+=(x/r[i])**2;q2+=(x/(r[i]+w))**2}
     return q<1?2:(q2<1?1:0);
   }
   const d=V.sub(s.p1,s.p0),L=V.len(d),u=V.mul(d,1/L);
@@ -168,16 +184,18 @@ function hash3(p){
   let h=(x*374761393+y*668265263+z*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295;
 }
 function classify(p){
+  let ghost=null;
   for(const vv of VALVES){
     const d=V.sub(p,vv.c),h=V.dot(d,vv.nrm);
     if(Math.abs(h)<0.13){const pl=V.sub(d,V.mul(vv.nrm,h));if(V.len(pl)<vv.R){
       let seg=null;if(vv.n==='MV'){seg=mvSeg(V.dot(pl,mvEU),V.dot(pl,mvEV),vv.R)}
+      if(valveOpen(vv.n)){ghost=seg;continue}
       return{k:'valve',n:vv.n,seg}}}
   }
   let wall=null;
-  for(const s of STRUCT){const r=inStruct(s,p);if(r===2)return{k:'blood',n:s.n};if(r===1&&!wall)wall=s.n}
-  if(wall)return{k:'wall',n:wall};
-  return{k:'tissue'};
+  for(const s of STRUCT){const r=inStruct(s,p);if(r===2)return{k:'blood',n:s.n,seg:ghost};if(r===1&&!wall)wall=s.n}
+  if(wall)return{k:'wall',n:wall,seg:ghost};
+  return{k:'tissue',seg:ghost};
 }
 function depthToZ(d){return 32-d}
 function probePose(P){
@@ -193,8 +211,10 @@ function probePose(P){
   const e90=V.cross(e0,b);
   const w=P.omni*D2R;
   const L=V.norm(V.add(V.mul(e0,Math.cos(w)),V.mul(e90,Math.sin(w))));
-  return{tip,b,L,nrm:V.cross(b,L)};
+  let a=V.norm(V.cross(b,x0));a=V.norm(proj(a,b));
+  return{tip,b,L,a,nrm:V.cross(b,L)};
 }
+function pathAt(z){const s=Math.min(1,Math.max(0,(-z-5)/3));return[1.5*s,1.2*s,z]}
 function pointAt(pose,r,th){
   return V.add(pose.tip,V.mul(V.add(V.mul(pose.b,Math.cos(th)),V.mul(pose.L,Math.sin(th))),r));
 }
@@ -234,7 +254,8 @@ function render(){
     const p=pointAt(pose,r,th),c=classify(p);
     let g;
     if(c.k==='blood'){g=10+18*hash3(p);const a=acc[c.n]||(acc[c.n]={x:0,y:0,n:0});a.x+=px;a.y+=py;a.n++}
-    else{g=TISS[c.k]*(0.55+0.6*hash3(p));if(c.k==='valve'&&c.seg){const s=segAcc[c.seg]||(segAcc[c.seg]={x:0,y:0,n:0,th:0});s.x+=px;s.y+=py;s.n++;s.th+=th}}
+    else g=TISS[c.k]*(0.55+0.6*hash3(p));
+    if(c.seg){const s=segAcc[c.seg]||(segAcc[c.seg]={x:0,y:0,n:0,th:0});s.x+=px;s.y+=py;s.n++;s.th+=th}
     if(r<0.5)g=Math.max(g,120);
     g*=1-0.38*r/RMAX;
     for(let yy=0;yy<2;yy++)for(let xx=0;xx<2;xx++){const j=((py+yy)*W+px+xx)*4;if(j<d.length){d[j]=g;d[j+1]=g;d[j+2]=g*1.03}}
@@ -247,6 +268,7 @@ function render(){
   sx.fillStyle='#9aa8c2';sx.textAlign='left';sx.fillText(Math.round(P.omni)+'°',10,16);
   drawMV(pose);
   readout();
+  if(typeof drawECG==="function")drawECG();
   if(window.__tex)window.__tex.needsUpdate=true;
   update3D(pose);
 }
@@ -254,6 +276,7 @@ function label(t,x,y,col){sx.lineWidth=3;sx.strokeStyle='rgba(0,0,0,.85)';sx.str
 function readout(){
   const ant=lastSegs.filter(s=>s[0][0]==='A').map(s=>s[0]).join(''),post=lastSegs.filter(s=>s[0][0]==='P').map(s=>s[0]).join('');
   $('readout').innerHTML=lastSegs.length?'Mitral scallops in this image (screen left to right): <b>'+lastSegs.map(s=>s[0]).join(' · ')+'</b>'+(ant&&post?' — anterior '+ant+', posterior '+post:''):'The plane does not cross the mitral valve here.';
+  if(lastSegs.length&&CYC.mvOpen)$('readout').innerHTML+=' <span style="color:#9aa8c2">(valve open now; freeze in systole to see the closed leaflets)</span>';
 }
 const mvc=$('mv'),mx=mvc.getContext('2d'),MC=130,MR=1.4,MK=95/MR;
 const mvBase=(()=>{const c=document.createElement('canvas');c.width=c.height=260;const g=c.getContext('2d'),im=g.createImageData(260,260),cols={A1:[200,186,255],A2:[157,134,240],A3:[110,85,216],P1:[255,194,214],P2:[240,140,176],P3:[212,90,135]},cen={};
@@ -272,7 +295,7 @@ function drawMV(pose){
   const e1=[p0[0]+dir[0]*h,p0[1]+dir[1]*h],e2=[p0[0]-dir[0]*h,p0[1]-dir[1]*h];
   mx.strokeStyle='#4fc1c6';mx.lineWidth=3;mx.beginPath();mx.moveTo(MC-e1[0]*MK,MC-e1[1]*MK);mx.lineTo(MC-e2[0]*MK,MC-e2[1]*MK);mx.stroke();
 }
-let scene,camera,renderer,controls,fan,tipM,shaft,ok3D=false;
+let scene,camera,renderer,controls,fan,head,shaft,bend,ok3D=false;const dynMeshes=[],valveMeshes=[];
 function init3D(){
   if(!window.THREE){$('three').textContent='3D view unavailable (library did not load).';return}
   const el=$('three');scene=new THREE.Scene();
@@ -285,7 +308,7 @@ function init3D(){
   const mat=c=>new THREE.MeshLambertMaterial({color:c,transparent:true,opacity:0.28,depthWrite:false});
   for(const s of STRUCT){
     let m;
-    if(s.t==='ell'){m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),mat(col[s.side]));const M4=new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.ax[0]),new THREE.Vector3(...s.ax[1]),new THREE.Vector3(...s.ax[2]));m.quaternion.setFromRotationMatrix(M4);m.scale.set(s.r[0],s.r[1],s.r[2]);m.position.set(...s.c)}
+    if(s.t==='ell'){m=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),mat(col[s.side]));const M4=new THREE.Matrix4().makeBasis(new THREE.Vector3(...s.ax[0]),new THREE.Vector3(...s.ax[1]),new THREE.Vector3(...s.ax[2]));m.quaternion.setFromRotationMatrix(M4);m.scale.set(s.r[0],s.r[1],s.r[2]);m.position.set(...s.c);if(['LV','RV','LA','RA','LAA'].includes(s.n))dynMeshes.push({m,s})}
     else{const d=V.sub(s.p1,s.p0),L=V.len(d);m=new THREE.Mesh(new THREE.CylinderGeometry(s.r,s.r,L,18,1,true),mat(col[s.side]));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(...V.norm(d)));m.position.set(...V.add(s.p0,V.mul(d,0.5)))}
     world.add(m);
   }
@@ -295,12 +318,18 @@ function init3D(){
     const eu=vv.n==='MV'?mvEU:V.norm(V.cross(vv.nrm,Math.abs(vv.nrm[2])<0.9?[0,0,1]:[1,0,0])),ev=V.cross(vv.nrm,eu);
     if(vv.n==='MV'){const pos=g.attributes.position,cs=[];for(let i=0;i<pos.count;i++){const u=pos.getX(i),v=pos.getY(i),c=new THREE.Color(segCol[mvSeg(u,v,vv.R)]);cs.push(c.r,c.g,c.b)}g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}))}
     else m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf2f2f2,side:THREE.DoubleSide,transparent:true,opacity:0.8}));
-    const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);world.add(m);
+    const B=new THREE.Matrix4().makeBasis(new THREE.Vector3(...(vv.n==='MV'?mvEU:eu)),new THREE.Vector3(...(vv.n==='MV'?mvEV:ev)),new THREE.Vector3(...vv.nrm));m.quaternion.setFromRotationMatrix(B);m.position.set(...vv.c);world.add(m);valveMeshes.push({m,n:vv.n});
   }
   const path=[];for(let z=12;z>=-13;z-=0.5){const s=Math.min(1,Math.max(0,(-z-5)/3));path.push(new THREE.Vector3(1.5*s,1.2*s,z))}
   world.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(path),new THREE.LineBasicMaterial({color:0x56657f})));
-  tipM=new THREE.Mesh(new THREE.SphereGeometry(0.35,16,12),new THREE.MeshBasicMaterial({color:0xffffff}));world.add(tipM);
-  shaft=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff}));world.add(shaft);
+  const pm=new THREE.MeshLambertMaterial({color:0x56626e,side:THREE.DoubleSide});
+  shaft=new THREE.Mesh(new THREE.BufferGeometry(),pm);world.add(shaft);
+  bend=new THREE.Mesh(new THREE.BufferGeometry(),pm);world.add(bend);
+  head=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(0.62,0.62,2.6,20),pm);head.add(body);
+  for(const y of [-1.3,1.3]){const cap=new THREE.Mesh(new THREE.SphereGeometry(0.62,20,12),pm);cap.position.y=y;head.add(cap)}
+  const face=new THREE.Mesh(new THREE.BoxGeometry(0.75,1.7,0.14),new THREE.MeshBasicMaterial({color:0xf2b84b}));face.position.z=0.58;head.add(face);
+  world.add(head);
   window.__tex=new THREE.CanvasTexture(sc);
   fan=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:window.__tex,side:THREE.DoubleSide,transparent:true,opacity:0.92}));world.add(fan);
   ok3D=true;new ResizeObserver(()=>{const w=el.clientWidth,h=el.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);renderer.render(scene,camera)}).observe(el);
@@ -310,9 +339,40 @@ function update3D(pose){
   const N=24,pos=[],uv=[],idx=[];pos.push(...pose.tip);uv.push(AX/W,1-AY/H);
   for(let i=0;i<=N;i++){const th=-HALF+2*HALF*i/N,p=pointAt(pose,RMAX,th);pos.push(...p);uv.push((AX+RMAX*K*Math.sin(th))/W,1-(AY+RMAX*K*Math.cos(th))/H);if(i)idx.push(0,i,i+1)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);fan.geometry.dispose();fan.geometry=g;
-  tipM.position.set(...pose.tip);shaft.geometry.dispose();shaft.geometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(pose.tip[0],pose.tip[1],12),new THREE.Vector3(...pose.tip)]);
+  for(const o of dynMeshes){const r=dynR(o.s)[0];o.m.scale.set(r[0],r[1],r[2])}
+  for(const o of valveMeshes)o.m.visible=!valveOpen(o.n);
+  const A=pose.a,Bv=pose.b,ctr=V.sub(pose.tip,V.mul(Bv,0.6));
+  head.position.set(...ctr);head.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(...V.cross(A,Bv)),new THREE.Vector3(...A),new THREE.Vector3(...Bv)));
+  const P0=V.sub(ctr,V.mul(A,1.9)),S=pathAt(pose.tip[2]+4.5);
+  const vec=v=>new THREE.Vector3(...v);
+  const curve=new THREE.CubicBezierCurve3(vec(S),vec(V.add(S,[0,0,-1.8])),vec(V.sub(P0,V.mul(A,1.8))),vec(P0));
+  bend.geometry.dispose();bend.geometry=new THREE.TubeGeometry(curve,28,0.5,12,false);
+  const pts=[];for(let z=12;z>S[2];z-=0.5)pts.push(vec(pathAt(z)));pts.push(vec(S));
+  shaft.geometry.dispose();shaft.geometry=pts.length>1?new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),Math.max(8,pts.length*2),0.5,12,false):new THREE.BufferGeometry();
   renderer.render(scene,camera);
 }
+const ec=$('ecg'),ex=ec.getContext('2d');
+function ecgAt(ph){
+  const g=(c,w,a)=>{let d=ph-c;d-=Math.round(d);return a*Math.exp(-(d*d)/(2*w*w))};
+  return g(0.885,0.022,0.13)+g(-0.012,0.006,-0.12)+g(0,0.007,1)+g(0.016,0.007,-0.28)+g(0.3,0.045,0.28);
+}
+function drawECG(){
+  const w=ec.width,h=ec.height,cycles=2.5,base=h*0.68,amp=h*0.55;
+  ex.fillStyle='#000';ex.fillRect(0,0,w,h);
+  ex.strokeStyle='#5ee08f';ex.lineWidth=1.6;ex.beginPath();
+  for(let x=0;x<w;x++){const ph=x/w*cycles,y=base-ecgAt(ph)*amp;x?ex.lineTo(x,y):ex.moveTo(x,y)}
+  ex.stroke();
+  const cx=((ecgPos%cycles)/cycles)*w;
+  ex.fillStyle='#000';ex.fillRect(cx+3,0,14,h);
+  ex.fillStyle='#ffffff';ex.beginPath();ex.arc(cx,base-ecgAt(ecgPos)*amp,3.2,0,7);ex.fill();
+  ex.fillStyle='#9aa8c2';ex.font='12px "IBM Plex Sans",sans-serif';ex.textAlign='right';ex.fillText((CYC.phase<0.36?'systole':'diastole')+' · HR '+HR,w-6,14);
+}
+const HR=70,PER=60/HR;let ecgPos=0.15,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now()-0.15*PER*1000,lastF=0;
+function frame(now){if(!playing)return;if(now-lastF>66){lastF=now;const c=(now-t0)/1000/PER;ecgPos=c;setPhase(c);render()}requestAnimationFrame(frame)}
+function setPlaying(on){playing=on;$('play').textContent=on?'Pause':'Play';if(on){t0=performance.now()-ecgPos*PER*1000;requestAnimationFrame(frame)}}
+$('play').addEventListener('click',()=>setPlaying(!playing));
+$('sys').addEventListener('click',()=>{setPlaying(false);ecgPos=Math.floor(ecgPos)+0.2;setPhase(0.2);render()});
+$('dia').addEventListener('click',()=>{setPlaying(false);ecgPos=Math.floor(ecgPos)+0.65;setPhase(0.65);render()});
 let queued=false;function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;render()})}
 function sync(){for(const k of keys){$(k).value=P[k];$('o-'+k).textContent=(k==='depth'?(+P[k]).toFixed(1):Math.round(P[k]))+units[k]}}
 for(const k of keys)$(k).addEventListener('input',e=>{P[k]=+e.target.value;sync();clearOn();schedule()});
@@ -331,7 +391,7 @@ $('motion').addEventListener('click',async()=>{
   }catch(err){$('msg').textContent='Motion sensors are not available here. Open the page on its own website in Safari on an iPhone.'}
 });
 $('calib').addEventListener('click',()=>{zero=null});
-sync();init3D();render();
+setPhase(0.15);sync();init3D();render();setPlaying(playing);
 // Deep link to a preset, e.g. tee-simulator.html#ME%20LAX
 const hp=decodeURIComponent(location.hash.slice(1));
 const hb=[...pb.children].find(b=>b.dataset.p===hp)||pb.children[0];
