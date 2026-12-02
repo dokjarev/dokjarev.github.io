@@ -51,13 +51,33 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <header class="article-head">
 <p class="eyebrow">Cardiac anesthesia · Hemostasis</p>
 <h1>What does the ACT actually measure, and what can it not tell me?</h1>
-<p class="lead">The activated clotting time is the test we run most often on bypass and understand least precisely. These notes work from the cuvette outwards: what stops the clock, why heparin prolongs it, what else moves the number while the heparin concentration stays the same, and why a target without a named device cannot be interpreted.</p>
+<p class="lead">The activated clotting time is the test we run most often on bypass and understand least precisely. These notes cover where it is used and what the targets are, how the test actually works, what moves the number while the heparin concentration stays the same, how to read a result, and which other tests answer the questions the ACT cannot.</p>
 <span class="pill draft">Draft</span> <span class="pill neutral">Updated 1 Dec 2026</span>
 </header>
 
 <p>There is an interactive companion to these notes: <a href="act-cuvette.html">a model of the cuvette</a> where you can move heparin, antithrombin, fibrinogen and platelets separately and watch the reported number respond.</p>
 
-<h2 id="assay">1. What stops the clock</h2>
+<h2 id="uses">1. Where the ACT is used</h2>
+<p class="takeaway">Nine settings, and targets spanning 120 to 480 seconds. The target tracks the heparin concentration the procedure needs — and almost none of the guidelines name the device the target applies to.</p>
+<p>A narrative analysis of guideline documents published before 1 November 2025 found 24 that mention the ACT, across these settings. <span class="cite">[7]</span></p>
+<div class="table-wrap"><table class="table">
+<thead><tr><th>Setting</th><th>Target in guidelines</th><th>Grading</th></tr></thead>
+<tbody>
+<tr><td>Cardiopulmonary bypass</td><td>&gt;480&nbsp;s, with the caveat that the required target depends on the equipment used</td><td>Class IIa, level C, no supporting reference</td></tr>
+<tr><td>PCI</td><td>&gt;160&nbsp;s for radial access; 250–300&nbsp;s in acute coronary syndrome guidelines</td><td>Ungraded</td></tr>
+<tr><td>Catheter ablation of atrial fibrillation</td><td>&gt;300&nbsp;s</td><td>Class I, LOE B-NR</td></tr>
+<tr><td>Left atrial appendage closure</td><td>&gt;250&nbsp;s</td><td>Consensus, "should do this"</td></tr>
+<tr><td>TAVR</td><td>&gt;300&nbsp;s</td><td>Ungraded</td></tr>
+<tr><td>Vascular surgery with large-vessel clamping</td><td>Two documents, no single figure</td><td>—</td></tr>
+<tr><td>ECMO / ECLS</td><td>ELSO suggests using the ACT but gives no target; the post-cardiotomy ECLS consensus gives 160–220&nbsp;s</td><td>Class I, level C</td></tr>
+<tr><td>Haemodialysis, CVVH</td><td>About 150% of the predialysis or centre normal value</td><td>—</td></tr>
+<tr><td>Low-dose heparin generally</td><td>140–180&nbsp;s (80% above baseline), or 120&nbsp;s (40% above) at high bleeding risk — from Davenport 2011, not from a guideline</td><td>—</td></tr>
+</tbody></table></div>
+<p>Two patterns run through the whole table. The target tracks the heparin concentration the procedure needs: 480&nbsp;s for full bypass, 250–300&nbsp;s for catheter work, 160–220&nbsp;s for ECMO, 120–180&nbsp;s for dialysis. And the device column reads <em>not mentioned</em> in nearly every row. <span class="cite">[7]</span></p>
+<p>That second pattern bites hardest at the low end. The ECMO and dialysis targets sit exactly where the assay is least reliable: in one study of low-dose heparin, the i-STAT Kaolin ACT and the Hemochron Signature Elite ACT-LR did not correlate with the heparin dose at all, and the authors concluded the ACT may be unsuitable for monitoring there. <span class="cite">[7, p. 11]</span> So the settings with the weakest guidance are also the settings where the test works least well. <span class="mine-tag">my reading</span></p>
+<p>Two further uses sit outside that list: monitoring the direct thrombin inhibitors bivalirudin and argatroban when heparin cannot be used, and confirming reversal after protamine — which, as <a href="#protamine">section 6</a> shows, it cannot actually do.</p>
+
+<h2 id="assay">2. How the test works</h2>
 <p class="takeaway">The chemistry is the same in every analyser. What differs is the physical event that stops the clock — a fibrin network in most of them, thrombin activity in one — and that single difference explains most of the disagreement between devices.</p>
 <p>Native whole blood plus a particulate contact activator: celite (diatomaceous earth), kaolin, glass beads, or a proprietary silica–kaolin–phospholipid blend. The charged surface autoactivates FXII, which drives FXI, then intrinsic tenase (IXa·VIIIa) and prothrombinase (Xa·Va), then thrombin, then fibrin. The ACT is a global whole-blood contact-pathway clotting time.</p>
 <p>One structural point explains most of the pitfalls later on. In a cartridge with no exogenous phospholipid, the platelet membrane <em>is</em> the surface on which tenase and prothrombinase assemble. The ACT is platelet-dependent by design, not by artefact.</p>
@@ -102,7 +122,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </svg>
 <p class="muted small">Schematic, drawn by me to show the reasoning; the curves are not data. The thrombin-substrate endpoint is indifferent to fibrinogen, so hypofibrinogenaemia moves only the fibrin-detected time. That is the mechanism behind the large between-device differences reported in bypass blood. <span class="cite">[7]</span></p>
 
-<h2 id="effect">2. Why heparin prolongs it</h2>
+<h2 id="effect">3. Why heparin prolongs it</h2>
 <p class="takeaway">Heparin does nothing by itself. It is a catalyst for antithrombin, so the ACT measures the heparin effect this blood can produce — not how much heparin is in it.</p>
 <p>Heparin binds antithrombin through its pentasaccharide sequence and accelerates antithrombin's inhibition of thrombin and FXa by orders of magnitude. Inhibiting <em>thrombin</em> needs a chain long enough to bridge antithrombin and thrombin at once, at least 18 saccharides. Inhibiting FXa does not.</p>
 <p>That asymmetry is why unfractionated heparin has roughly balanced anti-IIa and anti-Xa activity, and why LMWH and fondaparinux lose anti-IIa activity progressively — and with it, their visibility to the ACT.</p>
@@ -113,7 +133,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <li><strong>The dose–response slope is individual.</strong> This was Bull's original observation and the reason for constructing a patient-specific dose–response line from a baseline and a post-bolus point. <span class="cite">[8]</span></li>
 </ul>
 
-<h2 id="modifiers">3. What else moves the number</h2>
+<h2 id="modifiers">4. What else moves the number</h2>
 <p class="takeaway">Every row below changes the ACT with the heparin concentration untouched. The last column is the one that explains why two analysers disagree.</p>
 <p>The right-hand column asks whether the effect reaches a fibrin-detecting analyser only, or every analyser. It is the one I keep forgetting. <span class="mine-tag">my table</span></p>
 <div class="table-wrap"><table class="table">
@@ -164,7 +184,32 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <text class="sm" x="176" y="218">celite needs it, kaolin less so</text>
 </svg>
 
-<h2 id="protamine">4. After protamine</h2>
+<h2 id="reading">5. Reading a result</h2>
+<p class="takeaway">A single ACT value means little. A value compared against this patient's own baseline, with the modifiers in <a href="#modifiers">section 4</a> in mind, means a good deal.</p>
+<p>Everything above converges on one practical point: the ACT answers "how anticoagulated is this blood, in this cartridge, right now". It does not answer "how much heparin is on board". So a result is read as a change, against a baseline drawn before any heparin, and against what you expected from the dose. <span class="mine-tag">my framing</span></p>
+
+<h3>Lower than expected after a full dose</h3>
+<p>The question is whether heparin is absent or whether its cofactor is. The possibilities, roughly in the order they are worth thinking about: antithrombin is low, so the heparin has nothing to work through; the dose did not reach the patient, or the sample was drawn from a line that diluted it; the patient's own dose–response slope is shallow; or the cartridge or device is not the one the target was set for. Repeating the measurement separates a sampling problem from a real one. Giving more heparin treats the number; in true antithrombin deficiency it raises the concentration and not the effect.</p>
+
+<h3>Higher than expected</h3>
+<p>Here the ACT is reporting something other than heparin, and <a href="#modifiers">section 4</a> is the list: haemodilution, low fibrinogen, low platelet count or GP IIb/IIIa blockade, aprotinin on a celite cartridge, protamine excess after reversal. A prolonged value is not by itself reassurance that the patient is adequately anticoagulated, because several of those causes slow the assay without protecting the circuit. <span class="mine-tag">my reading</span></p>
+
+<h3>The baseline is already prolonged</h3>
+<p>Four causes, with very different meanings: lupus anticoagulant; contact factor deficiency (FXII, prekallikrein, HMWK), which prolongs the test with no bleeding tendency and a normal heparin requirement; a DOAC, where dabigatran prolongs it substantially and the FXa inhibitors unreliably; and a vitamin K antagonist, which prolongs it modestly. In all four, an absolute target is uninterpretable and the measurement has to be read as a ratio to that patient's own baseline, or replaced by a heparin concentration.</p>
+
+<h3>Two devices disagree</h3>
+<p>Expect it. <a href="#devices">Section 7</a> gives the size: more than 200&nbsp;s between analysers on the same blood, and 44–52&nbsp;s between two cuvettes of the same brand on the same instrument. The question is never which number is right, but which number the target was set against.</p>
+
+<h3>What to reach for when the ACT cannot answer</h3>
+<ul>
+<li><strong>Heparin concentration or anti-Xa activity</strong> — when the question is how much heparin is present rather than how anticoagulated the blood is: suspected antithrombin deficiency, a prolonged baseline, residual heparin after protamine.</li>
+<li><strong>Antithrombin activity</strong> — when the ACT will not rise despite adequate dosing.</li>
+<li><strong>Viscoelastic testing</strong> — when the question is why the patient is bleeding rather than whether heparin is present: fibrinogen, clot strength, fibrinolysis. Note the limit in <a href="#protamine">section 6</a>: the heparinase-paired ratio does not reliably detect residual heparin either.</li>
+<li><strong>Fibrinogen and platelet count</strong> — because both move the ACT and both are treatable, which the ACT itself is not.</li>
+</ul>
+<p>A fuller account of the viscoelastic side belongs on its own page rather than here. <span class="verify">page not yet written</span></p>
+
+<h2 id="protamine">6. After protamine</h2>
 <p class="takeaway">A normal post-protamine ACT means only that the patient is not grossly heparinised. No bedside test available to us — ACT or viscoelastic — detects the residual heparin that matters.</p>
 <p>The high-range cartridge is specified from 1.0&nbsp;IU/mL upwards <span class="cite">[1]</span>. Below roughly 0.3–0.5&nbsp;IU/mL the ACT–heparin relationship flattens towards the assay's own imprecision, so the test cannot separate 0 from 0.2&nbsp;IU/mL.</p>
 <p>The obvious next move is a heparinase-paired viscoelastic test. A single-centre prospective cohort of 55 elective adult cardiac surgical patients put that to the test. Residual heparin was defined by post-protamine anti-Xa activity ≥0.2&nbsp;IU/mL, and three point-of-care tests were judged against it: the ACT-LR and ACT+ cuvettes of the Hemochron Signature Elite, and the INTEM:HEPTEM CT ratio of the ROTEM Sigma. <span class="cite">[5, p. 398]</span></p>
@@ -173,7 +218,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <p>My conclusion: no bedside test we have answers the residual-heparin question, and anti-Xa is the reference they are all failing against. The bleeding patient is assessed on fibrinogen, platelets, clot strength, fibrinolysis and the surgical field, with residual heparin a suspicion rather than a measurement. <span class="mine-tag">my conclusion</span></p>
 <p>Two confounders pull in opposite directions and are worth holding in mind: heparin rebound hours later, and protamine excess, which is itself anticoagulant and can prolong the ACT with no heparin present at all.</p>
 
-<h2 id="devices">5. Why devices disagree</h2>
+<h2 id="devices">7. Why devices disagree</h2>
 <p class="takeaway">A guideline number that names no device is under-specified. Analysers differ on six independent axes, and paired measurements on the same blood can differ by more than 200 seconds.</p>
 <p>The six axes: activator identity and mass; presence of reagent phospholipid; sample volume and reagent-to-blood ratio; temperature control; the physical event that stops the clock; and post-hoc transformation, such as "celite-equivalent" reporting or algorithmic extrapolation of the endpoint. <span class="mine-tag">my argument</span></p>
 <p>A narrative analysis of guideline documents published before 1 November 2025 identified 24 that mention the ACT. Seventeen specify a target value and only two mention the device or reagent, and the level of evidence is generally low or not graded. Of the four guidelines covering cardiopulmonary bypass, only the two oldest give a numeric target, and both give 480&nbsp;s. <span class="cite">[7, pp. 1–2, 4]</span></p>
@@ -187,7 +232,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <p>Specific to our device: a multicentre prospective comparison of the GEM Hemochron 100 against the Signature Elite tested 1236 paired ACT+ and 463 paired ACT-LR samples. It found the GEM Hemochron 100 more repeatable overall, and reported that its bias for both cartridges was greatest in the cardiovascular operating room, where ACT values are high, while ACT-LR agreement was comparable in the cath lab, ECMO, EP and ICU settings. <span class="cite">[3, p. 660]</span> Of the ACT+ samples, 1088 of 1236 (88%) came from the operating room. <span class="cite">[3, Table 1]</span></p>
 <p>So the setting we care most about is the setting where two generations of the same product line agree least. That argues against carrying a target across an instrument change without local paired measurements. <span class="mine-tag">my conclusion</span></p>
 
-<h2 id="hemochron">6. Our cartridges</h2>
+<h2 id="hemochron">8. Our cartridges</h2>
 <p class="takeaway">ACT+ is the bypass cartridge. ACT-LR stops reporting above 400 seconds and reads 44–52 s below ACT+ on the same blood, so the two are not interchangeable.</p>
 <p>Two cartridge types are cleared for the GEM Hemochron 100. <span class="cite">[1]</span></p>
 <div class="table-wrap"><table class="table">
@@ -201,16 +246,16 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <p><strong>The ACT-LR cuvette stops reporting above 400 celite seconds.</strong> In an in vitro study of blood from 20 volunteers spiked to 0–2.5&nbsp;IU/mL (720 tests on three Signature Elite devices), 38 of 360 ACT-LR tests (11%) ran out of range above 400&nbsp;s, and 36 of those came from the measurements at ≥2.0&nbsp;IU/mL. All 360 ACT+ tests returned a result. <span class="cite">[4, pp. 447–449]</span> That is worth knowing before anyone reaches for a low-range cuvette on a partly heparinised patient.</p>
 <p><strong>The two cuvettes do not read the same blood the same way.</strong> The same study found a mean bias of 52 (95% CI 48–56) celite seconds between ACT-LR and ACT+ with wide limits of agreement, and concluded that ACT+ is equal to ACT-LR up to 0.5&nbsp;IU/mL and superior above it, questioning the rationale for a separate low-range test, while warning that the bias must be allowed for if switching between them. <span class="cite">[4, pp. 448–450]</span> The post-protamine cohort found a bias of 44&nbsp;s between the same two cuvettes <span class="cite">[5, p. 401]</span> — same direction, similar size, different patients.</p>
 <p><strong>Practical consequence.</strong> Full heparinisation sits at 3–6&nbsp;IU/mL, inside ACT+'s linear range and outside ACT-LR's, so ACT+ is the bypass cartridge. After protamine, ACT+ has no validated behaviour below 1.0&nbsp;IU/mL and ACT-LR performs no better there.</p>
-<p>I read these results as indicting ACT-LR's precision at the bottom of the range rather than rehabilitating ACT+ there, which fits section 4. <span class="mine-tag">my critique</span></p>
+<p>I read these results as indicting ACT-LR's precision at the bottom of the range rather than rehabilitating ACT+ there, which fits <a href="#protamine">section 6</a>. <span class="mine-tag">my critique</span></p>
 <p>A systematic difference of 44–52 seconds between two cuvettes of the same brand, on the same instrument, is also the cleanest demonstration on this page that the number is a property of the consumable and not only of the blood.</p>
 
-<h2 id="evidence">7. The trial evidence</h2>
+<h2 id="evidence">9. The trial evidence</h2>
 <p class="takeaway">One randomised trial has tested the number itself. 400 s was equivalent to 480 s for transfusion, on much less heparin and protamine — and it names its device, which is what makes it usable.</p>
 <p>Very little of the ACT literature is randomised. The nearest thing to a test of the number is a Dutch four-centre single-blind randomised equivalence trial comparing a minimum target of 400&nbsp;s with 480&nbsp;s in 1021 adults having first-time elective cardiac surgery with biocompatible-coated circuits.</p>
 <p>Red-cell transfusion occurred in 19.1% versus 17.2%, a risk difference whose two-sided 95% CI lay inside the prespecified ±7 percentage-point equivalence margin. <span class="cite">[6, pp. 2626, 2631]</span></p>
 <p>The lower target used substantially less of both drugs: mean total heparin 35,182 (SD 8666) versus 47,346 (11,271) IU, and mean total protamine 20,167 (4768) versus 27,634 (6204) IU, both p&lt;0.001, with protamine dosed at a 0.8:1 ratio. Blood loss was lower at 6 and 24 hours (median 260 versus 300&nbsp;mL, p=0.003; 480 versus 550&nbsp;mL, p=0.007), which the authors themselves describe as lacking clinical relevance. Thromboembolic events were similar. <span class="cite">[6, pp. 2626, 2631–2632]</span></p>
 <p><strong>The trial names its device.</strong> ACT was measured on the Hemochron Signature whole-blood microcoagulation system (Signature Elite or Jr. Signature Plus), and the authors say explicitly that their 400 and 480&nbsp;s targets should be read in the light of interdevice differences. <span class="cite">[6, pp. 2628, 2634]</span></p>
-<p>That is the same Hemochron lineage as our instrument. On the argument of section 5, it is the strongest reason this trial is relevant to us and not merely interesting. <span class="mine-tag">my reading</span></p>
+<p>That is the same Hemochron lineage as our instrument. On the argument of <a href="#devices">section 7</a>, it is the strongest reason this trial is relevant to us and not merely interesting. <span class="mine-tag">my reading</span></p>
 <p class="muted small">Two things to keep in view: the trial was funded by a research grant from Medtronic, with the funder stated not to have been involved in design, analysis or writing <span class="cite">[6, p. 2634]</span>; and the abstract gives the enrolment period as November 2019 to December 2023 while the results section gives November 2019 to December 2022 <span class="cite">[6, pp. 2626, 2628]</span>. The second is presumably a typographical error in the paper, not a figure I should quote either way. <span class="mine-tag">my note</span></p>
 <p>What that licenses: 400&nbsp;s as equivalent to 480&nbsp;s <em>for red-cell transfusion</em>, in first-time elective surgery with coated circuits, on Hemochron Signature devices. Patients on preoperative unfractionated heparin were excluded, as were those needing circulatory arrest, minimised circuits or temperatures below 32&nbsp;°C. <span class="cite">[6, p. 2628]</span> It is not powered for rare thrombotic events, and it does not transfer to another analyser.</p>
 
@@ -229,9 +274,11 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <a class="back" href="index.html">← Back to the Academy</a>
 </article>
 <aside class="sidebar" aria-label="Page contents"><div class="card"><h2>On this page</h2><ul>
-<li><a href="#assay">What stops the clock</a></li>
+<li><a href="#uses">Where it is used</a></li>
+<li><a href="#assay">How the test works</a></li>
 <li><a href="#effect">Effect, not concentration</a></li>
 <li><a href="#modifiers">What else moves the number</a></li>
+<li><a href="#reading">Reading a result</a></li>
 <li><a href="#protamine">After protamine</a></li>
 <li><a href="#devices">Why devices disagree</a></li>
 <li><a href="#hemochron">GEM Hemochron 100</a></li>
