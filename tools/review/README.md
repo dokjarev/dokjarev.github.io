@@ -2,7 +2,7 @@
 
 **URL:** https://jarev.nl/tools/review/ (old address `/tools/edaic/` redirects here) (`noindex`, not in the sitemap, not linked from the site)
 
-Personal spaced-repetition reviewer for practice questions, organised in decks (e.g. *EDAIC Part I*, *TEE*, *ECG*) with topics inside each deck. For EDAIC the topic carries the paper, e.g. `A · Pharmacology`. The page itself holds no questions and no data: it reads and writes two files in a **private** GitHub repository (default `dokjarev/question-bank`) with a fine-grained personal access token that is stored only in the browser (`localStorage`) and sent only to `api.github.com` (enforced by the page's Content Security Policy).
+Personal spaced-repetition reviewer for practice questions, organised in decks (e.g. *EDAIC Part I*, *TEE*, *ECG*) with topics inside each deck. For EDAIC the topic carries the paper, e.g. `A · Pharmacology`. The page itself holds no questions and no data: it reads and writes two files in a **private** GitHub repository (default `dokjarev/dokjarev.tools`, formerly `question-bank`) with a fine-grained personal access token that is stored only in the browser (`localStorage`) and sent only to `api.github.com` (enforced by the page's Content Security Policy).
 
 ## Files in the private repo
 - `questions.json` — `{ "schema": 1, "questions": [...] }`. Each question: `id`, `type` (`mtf` multiple true/false or `sba` single best answer), `deck`, `topic`, `stem`, `items[]` (`text`, `answer` true/false, `explanation`), `explanation`, `source`, `created`, `updated`, optional `suspended`.

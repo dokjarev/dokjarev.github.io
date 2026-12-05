@@ -22,7 +22,7 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
   };
-  const cfg = Object.assign({ shuffle: true, owner: 'dokjarev', repo: 'question-bank', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
+  const cfg = Object.assign({ shuffle: true, owner: 'dokjarev', repo: 'dokjarev.tools', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
   const saveCfg = () => store.set(KEY.cfg, cfg);
 
   const S = {
