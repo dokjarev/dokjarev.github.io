@@ -26,3 +26,6 @@ The question bank lives only in the private repo. If the tool is ever opened to 
 
 ## Validation
 Tested in headless Chrome (390 px viewport) against a mocked GitHub API: connect, paste-and-fill, add MTF and SBA questions, review, log write, sha-conflict retry, stats and bank views, UTF-8 round trip. Not yet tested against the real GitHub API.
+
+## Design
+Same design language as the RV screening app: indigo header, Figtree (SIL OFL 1.1, self-hosted in `fonts/`, licence in `fonts/OFL.txt`), automatic light/dark mode with a manual choice in Settings.

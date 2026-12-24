@@ -2,39 +2,44 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow,noarchive">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src https://api.github.com; img-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="description" content="Personal spaced-repetition reviewer for practice questions.">
-  <meta name="theme-color" content="#087d80">
+  <meta name="theme-color" content="#2f2a78" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#26215f" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
   <title>Question reviewer · Jarev Tools</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" href="./icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Review">
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
 </head>
 <body>
-  <header class="shell topbar">
-    <a class="brand" href="/">JAREV</a>
-    <span class="crumb">Tools / Question reviewer</span>
-    <button type="button" id="syncBadge" class="sync" title="Sync status">…</button>
+  <header class="appbar">
+    <div class="shell hr">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" rx="6" fill="#ffffff22" stroke="#fff" stroke-width="2"/><rect x="8" y="9" width="6" height="5" rx="1.5" fill="#5fd394"/><rect x="8" y="17" width="6" height="5" rx="1.5" fill="#ff8d85"/><path d="M17 11.5h6M17 19.5h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      <h1 class="apptitle">Review</h1>
+      <button type="button" id="syncBadge" class="sync" title="Sync status">…</button>
+    </div>
+    <nav class="shell tabs" id="tabs" aria-label="Sections">
+      <button type="button" data-view="review">Review</button>
+      <button type="button" data-view="edit">Add</button>
+      <button type="button" data-view="bank">Bank</button>
+      <button type="button" data-view="stats">Stats</button>
+      <button type="button" data-view="settings">Settings</button>
+    </nav>
   </header>
-  <nav class="shell tabs" id="tabs" aria-label="Sections">
-    <button type="button" data-view="review">Review</button>
-    <button type="button" data-view="edit">Add</button>
-    <button type="button" data-view="bank">Bank</button>
-    <button type="button" data-view="stats">Stats</button>
-    <button type="button" data-view="settings">Settings</button>
-  </nav>
   <main class="shell" id="view" aria-live="polite">
     <noscript>This reviewer needs JavaScript.</noscript>
   </main>
-  <footer class="shell">
+  <footer class="shell foot">
     Questions and review log are stored in your own private GitHub repository. This page holds no data and only talks to api.github.com.
   </footer>
 </body>

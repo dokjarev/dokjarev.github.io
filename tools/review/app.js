@@ -22,8 +22,10 @@
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } }
   };
-  const cfg = Object.assign({ shuffle: true, owner: 'dokjarev', repo: 'dokjarev.tools', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
+  const cfg = Object.assign({ theme: 'auto', shuffle: true, owner: 'dokjarev', repo: 'dokjarev.tools', branch: 'main', token: '', newPerDay: 15, deck: '', topic: '' }, store.get(KEY.cfg, {}));
   const saveCfg = () => store.set(KEY.cfg, cfg);
+  const applyTheme = () => { if (cfg.theme === 'light' || cfg.theme === 'dark') document.documentElement.dataset.theme = cfg.theme; else delete document.documentElement.dataset.theme; };
+  applyTheme();
 
   const S = {
     questions: [], qSha: null,
@@ -393,7 +395,7 @@
       const st = schedule(ent.concat([{ ts: isoLocal(new Date(now)), grade: g }]));
       return h('button', { class: `g-${g}${g === sug ? ' suggest' : ''}`, onclick: () => commit(cur, g) }, label, h('small', { text: fmtIvl(st.due - now) }));
     })));
-    card.append(h('p', { class: 'small muted', text: 'The outlined button is the suggestion from your score; choose another if it felt different.' }));
+    card.append(h('p', { class: 'small muted', text: 'The highlighted button is the suggestion from your score; choose another if it felt different.' }));
     return card;
   }
   function shuffledOrder(q) {
@@ -607,6 +609,9 @@
     const p = h('div', { class: 'panel' }, h('h1', { text: 'Settings' }),
       h('div', { class: 'grid2' }, h('div', null, inp('owner', 'GitHub owner')), h('div', null, inp('repo', 'Private repo'))),
       h('div', { class: 'grid2' }, h('div', null, inp('branch', 'Branch')), h('div', null, inp('newPerDay', 'New questions per day', 'number', { min: 0, max: 200 }))),
+      h('label', { text: 'Appearance' }),
+      h('select', { onchange: e => { cfg.theme = e.target.value; saveCfg(); applyTheme(); } },
+        [['auto', 'Follow phone (light/dark)'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('option', { value: v, text: t, selected: (cfg.theme || 'auto') === v }))),
       h('label', { class: 'small radio check' }, (f.shuffle = h('input', { type: 'checkbox', checked: cfg.shuffle !== false })), ' Shuffle statement order on each review'),
       inp('token', 'Fine-grained token', 'password', { placeholder: cfg.token ? 'saved on this device' : 'github_pat_…' }));
     f.token.value = '';
