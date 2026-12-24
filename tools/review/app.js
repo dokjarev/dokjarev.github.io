@@ -231,7 +231,8 @@
     for (const arr of m.values()) arr.sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
     return m;
   }
-  const matchesFilter = q => !q.suspended && (!cfg.deck || q.deck === cfg.deck) && (!cfg.topic || q.topic === cfg.topic);
+  const needsAnswers = q => q.type !== 'sba' && q.items.some(it => it.answer !== true && it.answer !== false);
+  const matchesFilter = q => !q.suspended && !needsAnswers(q) && (!cfg.deck || q.deck === cfg.deck) && (!cfg.topic || q.topic === cfg.topic);
   function buildQueue() {
     const now = Date.now(), m = byQuestion(), today = startOfDay(now);
     const due = [], fresh = []; let later = null;
@@ -346,7 +347,7 @@
     const q = cur.q, r = cur.result, card = h('div', { class: 'panel' });
     card.append(h('div', { class: 'row spread' },
       h('div', { class: 'row' }, h('span', { class: 'pill', text: q.deck || 'No deck' }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
-        h('span', { class: `pill ${cur.isNew ? 'new' : 'grey'}`, text: cur.isNew ? 'New' : 'Review' }), q.type === 'sba' && h('span', { class: 'pill grey', text: 'Single best answer' })),
+        h('span', { class: `pill ${cur.isNew ? 'new' : 'grey'}`, text: cur.isNew ? 'New' : 'Review' }), q.type === 'sba' && h('span', { class: 'pill grey', text: 'Single best answer' }), q.copyright && h('span', { class: 'pill copy', text: `© ${q.copyright}` })),
       h('button', { class: 'link', text: 'Edit', onclick: () => go('edit', { id: q.id }) })));
     card.append(h('div', { class: 'stem', text: q.stem }));
 
@@ -462,6 +463,7 @@
       const paste = h('textarea', { rows: 4, placeholder: 'Optional: paste a question here (stem, then lines a) … e) …; add T or F at the end of a line to set the answer), then press Fill.' });
       p.append(h('details', null, h('summary', { text: 'Paste a question' }), paste,
         h('div', { class: 'actions' }, h('button', { text: 'Fill fields', onclick: () => { parsePaste(paste.value, d); render(); } }))));
+      p.append(renderBulk());
     }
     const typeSel = h('select', { onchange: e => { d.type = e.target.value; if (d.type === 'sba') { let seen = false; d.items.forEach(it => { if (it.answer && !seen) seen = true; else it.answer = false; }); } render(); } },
       h('option', { value: 'mtf', text: 'Multiple true/false', selected: d.type !== 'sba' }), h('option', { value: 'sba', text: 'Single best answer', selected: d.type === 'sba' }));
@@ -488,6 +490,7 @@
     if (d.items.length < 10) p.append(h('button', { class: 'link', text: '+ Add statement', onclick: () => { d.items.push({ text: '', answer: d.type === 'sba' ? false : null, explanation: '' }); render(); } }));
     p.append(h('label', { text: 'General explanation (optional)' }), h('textarea', { rows: 3, value: d.explanation || '', oninput: e => { d.explanation = e.target.value; } }));
     p.append(h('label', { class: 'small radio check' }, h('input', { type: 'checkbox', checked: !!d.fixedOrder, onchange: e => { d.fixedOrder = e.target.checked; } }), ' Keep statement order (e.g. “all of the above”, or statements that build on each other)'));
+    p.append(h('label', { text: 'Copyright holder (only if this is not your own question)' }), h('input', { type: 'text', value: d.copyright || '', placeholder: 'e.g. ESAIC', oninput: e => { d.copyright = e.target.value; } }));
     p.append(h('label', { text: 'Source / reference (optional)' }), h('input', { type: 'text', value: d.source || '', placeholder: 'e.g. Miller 9th ed. ch. 27; own question', oninput: e => { d.source = e.target.value; } }));
 
     const save = async (another) => {
@@ -495,10 +498,11 @@
       if (err) { status.className = 'status error'; status.textContent = err; return; }
       const now = isoLocal();
       const q = { id: d.id || newId(), type: d.type, deck: (d.deck || '').trim(), topic: d.topic.trim(), stem: d.stem.trim(),
-        items: d.items.filter(it => it.text.trim()).map(it => ({ text: it.text.trim(), answer: it.answer === true, explanation: (it.explanation || '').trim() })),
+        items: d.items.filter(it => it.text.trim()).map(it => ({ text: it.text.trim(), answer: it.answer === true ? true : it.answer === false || d.type === 'sba' ? false : null, explanation: (it.explanation || '').trim() })),
         explanation: (d.explanation || '').trim(), source: (d.source || '').trim(), created: d.created || now, updated: now };
       if (d.suspended) q.suspended = true;
       if (d.fixedOrder) q.fixedOrder = true;
+      if ((d.copyright || '').trim()) q.copyright = d.copyright.trim();
       status.className = 'status'; status.textContent = 'Saving…';
       try {
         await mutateQuestions(list => { const i = list.findIndex(x => x.id === q.id); if (i >= 0) list[i] = q; else list.push(q); }, `${editing ? 'Edit' : 'Add'} question ${q.id}`);
@@ -507,7 +511,7 @@
         draft = null;
         if (another) { S.editId = null; render(); const st = view().querySelector('.status'); if (st) { st.className = 'status success'; st.textContent = 'Saved. Add the next one.'; } }
         else go(editing ? (S.cur && S.cur.q.id === q.id ? 'review' : 'bank') : 'edit');
-        if (!editing && !another) { const st = view().querySelector('.status'); if (st) { st.className = 'status success'; st.textContent = 'Saved.'; } }
+        if (!editing && !another) { const st = view().querySelector('.status'); if (st) { st.className = 'status success'; st.textContent = needsAnswers(q) ? 'Saved. It stays out of review until every statement has T or F.' : 'Saved.'; } }
       } catch (e) { status.className = 'status error'; status.textContent = `Not saved: ${e.message}`; }
     };
     const acts = h('div', { class: 'actions' }, h('button', { class: 'primary', text: 'Save', disabled: !connected(), onclick: () => save(false) }));
@@ -524,13 +528,68 @@
     p.append(acts, status);
     v.append(p);
   }
+  /* Bulk import: numbered questions ("12. stem" then "A. … E."), e.g. text copied from a PDF of sample questions.
+     Answers are left unset; such questions stay out of review until each statement has T or F. */
+  function parseBulk(text, o) {
+    const out = []; let paper = o.paper || '', q = null, last = null;
+    const flush = () => { if (q && q.items.length >= 2) out.push(q); q = null; last = null; };
+    for (const raw of String(text).replace(/[\r\f]/g, '\n').split('\n')) {
+      const line = raw.replace(/\s+/g, ' ').trim();
+      if (!line || /^page \d+ of \d+$/i.test(line) || /^sample questions/i.test(line)) continue;
+      const pm = line.match(/^paper ([ab])$/i); if (pm) { flush(); paper = pm[1].toUpperCase(); continue; }
+      const qm = line.match(/^(\d{1,3})[.)](?:\s+(.+))?$/);
+      const im = line.match(/^([A-Ea-e])[.)](?:\s+(.+))?$/);
+      if (qm) { flush(); q = { n: +qm[1], paper, stem: qm[2] || '', items: [] }; last = 'stem'; continue; }
+      if (im && q) { q.items.push(im[2] || ''); last = 'item'; continue; }
+      if (q && last === 'stem') q.stem = q.stem ? `${q.stem} ${line}` : line;
+      else if (q && last === 'item') q.items[q.items.length - 1] += ` ${line}`;
+    }
+    flush();
+    const now = isoLocal();
+    return out.map(x => ({ id: newId(), type: 'mtf', deck: o.deck, topic: x.paper ? `${x.paper} · ${o.topic}` : o.topic,
+      stem: x.stem.trim(), items: x.items.map(t => ({ text: t.trim(), answer: null, explanation: '' })), explanation: '',
+      source: `${o.source}${x.paper ? ` Paper ${x.paper}` : ''}, Q${x.n}`, copyright: o.copyright || undefined, created: now, updated: now }));
+  }
+  function renderBulk() {
+    const f = {
+      text: h('textarea', { rows: 6, placeholder: 'Paste the text of many numbered questions (e.g. everything copied from a PDF of sample questions).' }),
+      deck: h('input', { type: 'text', value: 'EDAIC Part I' }),
+      topic: h('input', { type: 'text', value: 'Sample (to sort)' }),
+      source: h('input', { type: 'text', value: 'ESAIC sample questions, Part I' }),
+      copyright: h('input', { type: 'text', value: 'ESAIC' })
+    };
+    const out = h('p', { class: 'status' });
+    let parsed = [];
+    const preview = () => {
+      const have = new Set(S.questions.map(q => (q.source || '').trim()));
+      const all = parseBulk(f.text.value, { deck: f.deck.value.trim(), topic: f.topic.value.trim(), source: f.source.value.trim(), copyright: f.copyright.value.trim() });
+      parsed = all.filter(q => !have.has(q.source));
+      out.className = 'status';
+      out.textContent = all.length ? `Found ${all.length} questions; ${all.length - parsed.length} already in your bank (same source), ${parsed.length} new.` : 'No numbered questions found.';
+      imp.disabled = !parsed.length || !connected();
+      imp.textContent = `Import ${parsed.length} questions`;
+    };
+    const imp = h('button', { class: 'primary', text: 'Import', disabled: true, onclick: async () => {
+      imp.disabled = true; out.textContent = 'Saving…';
+      try {
+        await mutateQuestions(list => { list.push(...parsed); }, `Import ${parsed.length} questions (${f.source.value.trim()})`);
+        setSync('ok', 'Synced'); out.className = 'status success';
+        out.textContent = `Imported ${parsed.length}. They are in the Bank marked “Needs answers” and join review once you set T/F for each statement.`;
+        parsed = []; f.text.value = '';
+      } catch (e) { out.className = 'status error'; out.textContent = `Not imported: ${e.message}`; imp.disabled = false; }
+    } });
+    return h('details', null, h('summary', { text: 'Import many questions' }),
+      h('p', { class: 'small muted', text: 'Lines like “12. stem” start a question and “A. …” to “E. …” are its statements. “Paper A/B” headings set the paper. Answers stay empty for you to fill in.' }),
+      f.text, h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Deck' }), f.deck), h('div', null, h('label', { text: 'Topic (paper is added in front)' }), f.topic)),
+      h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Source' }), f.source), h('div', null, h('label', { text: 'Copyright holder' }), f.copyright)),
+      h('div', { class: 'actions' }, h('button', { text: 'Check', onclick: preview }), imp), out);
+  }
   function validate(d) {
     if (!(d.deck || '').trim()) return 'Add a deck (e.g. EDAIC Part I).';
     if (!d.stem.trim()) return 'Add a stem.';
     const items = d.items.filter(it => it.text.trim());
     if (items.length < 2) return 'Add at least two statements.';
     if (d.type === 'sba') { if (items.filter(it => it.answer === true).length !== 1) return 'Mark exactly one option as correct.'; }
-    else if (items.some(it => it.answer !== true && it.answer !== false)) return 'Set True or False for every statement.';
     return '';
   }
 
@@ -553,7 +612,7 @@
         return h('button', { class: 'entry', onclick: () => go('edit', { id: q.id }) },
           h('span', { class: 's', text: q.stem.length > 140 ? `${q.stem.slice(0, 140)}…` : q.stem }),
           h('span', { class: 'row' }, h('span', { class: 'pill', text: q.deck || 'No deck' }), q.topic && h('span', { class: 'pill grey', text: q.topic }),
-            q.suspended ? h('span', { class: 'pill grey', text: 'Suspended' }) : !st ? h('span', { class: 'pill new', text: 'New' }) : h('span', { class: 'small muted', text: `${ent.length}× · ${items.n ? Math.round(100 * items.ok / items.n) : 0}% · ${fmtDue(st.due)}` })));
+            q.copyright && h('span', { class: 'pill copy', text: `© ${q.copyright}` }), q.suspended ? h('span', { class: 'pill grey', text: 'Suspended' }) : needsAnswers(q) ? h('span', { class: 'pill need', text: 'Needs answers' }) : !st ? h('span', { class: 'pill new', text: 'New' }) : h('span', { class: 'small muted', text: `${ent.length}× · ${items.n ? Math.round(100 * items.ok / items.n) : 0}% · ${fmtDue(st.due)}` })));
       }));
       if (!qs.length) list.append(h('p', { class: 'muted', text: S.questions.length ? 'No matches.' : 'No questions yet.' }));
     }
@@ -657,5 +716,5 @@
   loadAll();
 
   // exposed for tests only
-  window.__review = { schedule, score, parsePaste, b64enc, b64dec, isoLocal };
+  window.__review = { schedule, score, parsePaste, parseBulk, b64enc, b64dec, isoLocal };
 })();

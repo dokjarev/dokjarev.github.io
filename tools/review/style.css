@@ -114,3 +114,4 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 
 .foot{padding:14px 0 calc(26px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 @media(max-width:470px){.grid2{grid-template-columns:1fr}.tabs button{font-size:14px;padding:0 6px}.grades button{font-size:15px}}
+.pill.copy{background:var(--maybg);color:var(--may)}.pill.need{background:var(--nobg);color:var(--no)}
