@@ -454,7 +454,7 @@
       draft._for = S.editId || 'new';
     }
     const d = draft;
-    const status = h('p', { class: 'status' });
+    const status = h('p', { class: 'status mainstatus' });
     const p = h('div', { class: 'panel' });
     p.append(h('h1', { text: editing ? 'Edit question' : 'Add question' }));
     if (!connected()) p.append(h('div', { class: 'note warn', text: 'Not connected: questions can only be saved once the repo is set up in Settings.' }));
@@ -509,9 +509,9 @@
         setSync('ok', 'Synced');
         if (S.cur && S.cur.q.id === q.id) S.cur.q = q;
         draft = null;
-        if (another) { S.editId = null; render(); const st = view().querySelector('.status'); if (st) { st.className = 'status success'; st.textContent = 'Saved. Add the next one.'; } }
+        if (another) { S.editId = null; render(); const st = view().querySelector('.mainstatus'); if (st) { st.className = 'status success'; st.textContent = 'Saved. Add the next one.'; } }
         else go(editing ? (S.cur && S.cur.q.id === q.id ? 'review' : 'bank') : 'edit');
-        if (!editing && !another) { const st = view().querySelector('.status'); if (st) { st.className = 'status success'; st.textContent = needsAnswers(q) ? 'Saved. It stays out of review until every statement has T or F.' : 'Saved.'; } }
+        if (!editing && !another) { const st = view().querySelector('.mainstatus'); if (st) { st.className = 'status success'; st.textContent = needsAnswers(q) ? 'Saved. It stays out of review until every statement has T or F.' : 'Saved.'; } }
       } catch (e) { status.className = 'status error'; status.textContent = `Not saved: ${e.message}`; }
     };
     const acts = h('div', { class: 'actions' }, h('button', { class: 'primary', text: 'Save', disabled: !connected(), onclick: () => save(false) }));
