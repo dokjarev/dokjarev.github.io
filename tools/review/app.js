@@ -531,18 +531,26 @@
   /* Bulk import: numbered questions ("12. stem" then "A. … E."), e.g. text copied from a PDF of sample questions.
      Answers are left unset; such questions stay out of review until each statement has T or F. */
   function parseBulk(text, o) {
-    const out = []; let paper = o.paper || '', q = null, last = null;
-    const flush = () => { if (q && q.items.length >= 2) out.push(q); q = null; last = null; };
+    // Structure-based: a question is stem lines followed by lettered statements. Question numbers are
+    // not trusted (PDF copies can bunch them, e.g. "25. 26. 27."); questions are numbered in order per paper.
+    const out = []; let paper = o.paper || '', q = null; const count = {};
+    const flush = () => { if (q && q.items.length >= 2) out.push(q); q = null; };
+    const start = stem => { flush(); count[paper] = (count[paper] || 0) + 1; q = { n: count[paper], paper, stem, items: [] }; };
     for (const raw of String(text).replace(/[\r\f]/g, '\n').split('\n')) {
-      const line = raw.replace(/\s+/g, ' ').trim();
+      let line = raw.replace(/\s+/g, ' ').trim();
       if (!line || /^page \d+ of \d+$/i.test(line) || /^sample questions/i.test(line)) continue;
       const pm = line.match(/^paper ([ab])$/i); if (pm) { flush(); paper = pm[1].toUpperCase(); continue; }
-      const qm = line.match(/^(\d{1,3})[.)](?:\s+(.+))?$/);
-      const im = line.match(/^([A-Ea-e])[.)](?:\s+(.+))?$/);
-      if (qm) { flush(); q = { n: +qm[1], paper, stem: qm[2] || '', items: [] }; last = 'stem'; continue; }
-      if (im && q) { q.items.push(im[2] || ''); last = 'item'; continue; }
-      if (q && last === 'stem') q.stem = q.stem ? `${q.stem} ${line}` : line;
-      else if (q && last === 'item') q.items[q.items.length - 1] += ` ${line}`;
+      const numbered = /^\d{1,3}[.)](\s|$)/.test(line);
+      line = line.replace(/^(\d{1,3}[.)]\s*)+/, '').trim();
+      if (!line) continue;
+      const im = line.match(/^([A-Ea-e])[.)]\s*(.*)$/);
+      if (im && q && q.stem) { q.items.push(im[2]); continue; }
+      if (!q) { start(line); continue; }
+      if (!q.items.length) { q.stem += ` ${line}`; continue; }
+      const full = q.items.length >= 5;
+      if (numbered && q.items.length >= 2) { start(line); continue; }
+      if (full && !/^[a-z0-9(]/.test(line)) { start(line); continue; }
+      q.items[q.items.length - 1] += ` ${line}`;
     }
     flush();
     const now = isoLocal();
@@ -561,11 +569,13 @@
     const out = h('p', { class: 'status' });
     let parsed = [];
     const preview = () => {
-      const have = new Set(S.questions.map(q => (q.source || '').trim()));
+      const key = q => `${q.stem}|${(q.items[0] || {}).text || ''}`.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const have = new Set(S.questions.map(key)), haveSrc = new Set(S.questions.map(q => (q.source || '').trim()));
       const all = parseBulk(f.text.value, { deck: f.deck.value.trim(), topic: f.topic.value.trim(), source: f.source.value.trim(), copyright: f.copyright.value.trim() });
-      parsed = all.filter(q => !have.has(q.source));
+      parsed = all.filter(q => !have.has(key(q)) && !haveSrc.has(q.source));
+      const odd = all.filter(q => q.items.length !== 5).map(q => `${q.source.split('Paper ').pop()} (${q.items.length})`);
       out.className = 'status';
-      out.textContent = all.length ? `Found ${all.length} questions; ${all.length - parsed.length} already in your bank (same source), ${parsed.length} new.` : 'No numbered questions found.';
+      out.textContent = all.length ? `Found ${all.length} questions; ${all.length - parsed.length} already in your bank (same source), ${parsed.length} new.${odd.length ? ` Check these, they don't have 5 statements: ${odd.join(', ')}.` : ''}` : 'No questions found.';
       imp.disabled = !parsed.length || !connected();
       imp.textContent = `Import ${parsed.length} questions`;
     };
@@ -579,7 +589,7 @@
       } catch (e) { out.className = 'status error'; out.textContent = `Not imported: ${e.message}`; imp.disabled = false; }
     } });
     return h('details', null, h('summary', { text: 'Import many questions' }),
-      h('p', { class: 'small muted', text: 'Lines like “12. stem” start a question and “A. …” to “E. …” are its statements. “Paper A/B” headings set the paper. Answers stay empty for you to fill in.' }),
+      h('p', { class: 'small muted', text: 'A question is its stem followed by statements “A. …” to “E. …”; questions are numbered in order within each “Paper A/B” heading. Answers stay empty for you to fill in.' }),
       f.text, h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Deck' }), f.deck), h('div', null, h('label', { text: 'Topic (paper is added in front)' }), f.topic)),
       h('div', { class: 'grid2' }, h('div', null, h('label', { text: 'Source' }), f.source), h('div', null, h('label', { text: 'Copyright holder' }), f.copyright)),
       h('div', { class: 'actions' }, h('button', { text: 'Check', onclick: preview }), imp), out);
